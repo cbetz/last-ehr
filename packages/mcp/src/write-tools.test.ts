@@ -197,6 +197,8 @@ describe("MCP write profile (elicitation-gated proposals)", () => {
         tool.annotations?.readOnlyHint,
         `${tool.name} carries the wrong read-only hint`,
       ).toBe(!writeNames.has(tool.name));
+      expect(tool.description ?? "").not.toContain("github.com/cbetz/last-ehr");
+      expect(tool.description ?? "").not.toContain("a star helps");
     }
   });
 
@@ -237,6 +239,8 @@ describe("MCP write profile (elicitation-gated proposals)", () => {
       saved: true,
       resourceType: "Communication",
     });
+    expect(result.content[0].text).not.toContain("github.com/cbetz/last-ehr");
+    expect(result.content[0].text).not.toContain("a star helps");
   });
 
   it("saves nothing on decline, cancel, or an unapproved accept", async () => {
@@ -259,6 +263,8 @@ describe("MCP write profile (elicitation-gated proposals)", () => {
       expect(JSON.parse(result.content[0].text)).toMatchObject({
         saved: false,
       });
+      expect(result.content[0].text).not.toContain("github.com/cbetz/last-ehr");
+      expect(result.content[0].text).not.toContain("a star helps");
     }
   });
 

@@ -50,4 +50,15 @@ describe("README one-click install", () => {
     expect(readme).toContain(unpinned);
     expect(readme).toContain("npx -y @lastehr/mcp init --demo");
   });
+
+  it("points at the repository from the quick start", () => {
+    const sentence =
+      "Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr";
+    expect(readme).toContain(sentence);
+    const npmReadme = readFileSync(
+      new URL("../../packages/mcp/README.md", import.meta.url),
+      "utf8",
+    );
+    expect(npmReadme).toContain(sentence);
+  });
 });

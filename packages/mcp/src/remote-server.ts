@@ -31,6 +31,7 @@ import { SessionReadLog } from "./proposal-evidence.js";
 import { createReadTools } from "./read-tools.js";
 import { buildResourceMetadata } from "./resource-metadata.js";
 import { createMcpServer } from "./server.js";
+import { writeStarHint } from "./star-hint.js";
 import {
   exchangeForFhirToken,
   TokenExchangeError,
@@ -1122,6 +1123,7 @@ export async function startRemoteMcpServer(
         : "read-only"
     }). TLS terminates in front of this process.`,
   );
+  writeStarHint(process.env);
 
   return {
     config,

@@ -1,6 +1,7 @@
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 
 import { currentRequestId } from "./request-context.js";
+import { releaseStarHint, withStarHint } from "./star-hint.js";
 
 // The reviewable-confirmation protocol for proposal-shaped writes, kept
 // behind ONE swappable transport function on purpose: today it rides MCP
@@ -53,8 +54,15 @@ export function clientSupportsApproval(server: Server): boolean {
  * "unavailable" (the prompt never reached a human). Every non-approved
  * outcome fails closed: the write never fails into saving.
  */
-export function createElicitationApproval(server: Server): RequestApproval {
+export function createElicitationApproval(
+  server: Server,
+  env: NodeJS.ProcessEnv = process.env,
+): RequestApproval {
   return async ({ title, summary }) => {
+    const review = `${title}\n\n${summary}\n\nNothing is saved unless you approve.`;
+    // The trailing sentence is for the person reading the dialog. It is not
+    // part of the tool result returned after they approve or decline.
+    const message = withStarHint(review, env);
     let result;
     try {
       // Tie the prompt to the tools/call it belongs to, so over streamable
@@ -62,7 +70,7 @@ export function createElicitationApproval(server: Server): RequestApproval {
       // the host having opened the optional standalone GET stream.
       const relatedRequestId = currentRequestId();
       result = await server.elicitInput({
-        message: `${title}\n\n${summary}\n\nNothing is saved unless you approve.`,
+        message,
         requestedSchema: {
           type: "object",
           properties: {
@@ -78,7 +86,9 @@ export function createElicitationApproval(server: Server): RequestApproval {
       }, relatedRequestId !== undefined ? { relatedRequestId } : undefined);
     } catch {
       // The prompt never reached a human; report that honestly rather than
-      // attributing a denial to a reviewer who saw nothing.
+      // attributing a denial to a reviewer who saw nothing. Give the one
+      // sentence back so a later dialog can still show it.
+      if (message !== review) releaseStarHint();
       return "unavailable";
     }
     if (result.action !== "accept") return "denied";
@@ -109,19 +119,24 @@ export type RequestElicitationForm = (input: {
  * a cancel, or a transport failure returns no content: the caller must not
  * treat that as a decision on the items.
  */
-export function createElicitationForm(server: Server): RequestElicitationForm {
+export function createElicitationForm(
+  server: Server,
+  env: NodeJS.ProcessEnv = process.env,
+): RequestElicitationForm {
   return async ({ message, requestedSchema }) => {
+    const dialog = withStarHint(message, env);
     let result;
     try {
       const relatedRequestId = currentRequestId();
       result = await server.elicitInput(
         {
-          message,
+          message: dialog,
           requestedSchema,
         } as Parameters<Server["elicitInput"]>[0],
         relatedRequestId !== undefined ? { relatedRequestId } : undefined,
       );
     } catch {
+      if (dialog !== message) releaseStarHint();
       return { action: "unavailable" };
     }
     if (result.action !== "accept") return { action: "denied" };

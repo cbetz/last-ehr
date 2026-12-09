@@ -27,6 +27,7 @@ import { HapiReadClient } from "./hapi.js";
 import { createSeededMemoryClient } from "./memory-seed.js";
 import { createMedplumClient } from "./medplum.js";
 import { createSandboxClient, SandboxPublicError } from "./sandbox-client.js";
+import { writeStarHint } from "./star-hint.js";
 import {
   createReadTools,
   type McpReadTool,
@@ -391,11 +392,11 @@ export function buildMcpServer({
         ? (liveServer) =>
             createWriteTools(
               backendClient as FhirWriteClient,
-              createElicitationApproval(liveServer),
+              createElicitationApproval(liveServer, env),
               {
                 ...writeToolOptionsFromConfig(config),
                 readLog,
-                requestForm: createElicitationForm(liveServer),
+                requestForm: createElicitationForm(liveServer, env),
               },
             ).map((tool) => gate(tool))
         : undefined,
@@ -420,6 +421,9 @@ export async function startMcpServer(options?: {
       ? " In-process synthetic store: fixture records and approved writes last only until this process exits."
       : "";
   console.error(readyLine + memoryLine);
+  // One stderr line, terminal only. Piped MCP clients stay quiet here; the
+  // first approval dialog carries the same sentence instead.
+  writeStarHint(options?.env ?? process.env);
 
   return started;
 }

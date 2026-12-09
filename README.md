@@ -30,6 +30,8 @@ npx -y @lastehr/mcp init --demo
 
 The buttons install the config `init --demo --client cursor` prints: `FHIR_BACKEND=memory`, `LASTEHR_MCP_WRITES=proposal`, and `npx -y` pinned to the version that ran `init`. No account, token, or Docker. Approved writes vanish when the process exits. The Claude Code line sets the same variables.
 
+Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
+
 Full setup for a backend you operate: [Start here](#start-here).
 
 ## Start here
@@ -64,6 +66,10 @@ Default output:
 ```
 
 That JSON is stdout. On a terminal, stderr adds next steps: one read prompt, one write prompt that reaches the approval gate, https://github.com/cbetz/last-ehr, and https://github.com/cbetz/last-ehr/issues. `LASTEHR_QUIET=1`, `CI=true`, or a non-terminal stdout or stderr omits them. Those lines are not part of the configuration. The stdio server does not print them.
+
+One-click install and a pasted `npx -y @lastehr/mcp` never run `init`, so that block never appears. When stderr is a terminal, the running server prints one line once per process: Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
+
+`LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client pipes stderr, so the first approval dialog in that process shows the same sentence instead. Later dialogs do not. Tool results, tool descriptions, and server instructions do not include it.
 
 `--client cursor` adds `"type": "stdio"`. `--client claude-code` prints
 `claude mcp add lastehr -- npx -y @lastehr/mcp` plus comments. That
