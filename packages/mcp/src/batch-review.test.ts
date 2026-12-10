@@ -228,6 +228,7 @@ describe("MCP batch review", () => {
     const p2 = groups.find((group) => group.patient === "Patient/p2");
     expect(p2?.proposals[0]?.uncited).toBe(true);
     expect(JSON.stringify(listed)).toMatch(/No cited evidence|Uncited/);
+    expect(JSON.stringify(listed)).not.toContain("github.com/cbetz/last-ehr");
 
     setAnswer(() => ({
       decision_p1: "approve",
@@ -245,6 +246,7 @@ describe("MCP batch review", () => {
       expect.objectContaining({ id: "p2", decision: "decline", saved: false }),
     ]);
     expect(reviewed.pending).toEqual(["p3"]);
+    expect(JSON.stringify(reviewed)).not.toContain("github.com/cbetz/last-ehr");
 
     const notes = await fhir.searchResources("Communication", {});
     expect(notes).toHaveLength(1);

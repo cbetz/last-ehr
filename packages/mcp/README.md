@@ -50,6 +50,8 @@ npx -y @lastehr/mcp init --demo --client cursor
 vanish when the process exits. Synthetic data only. This is not a clinical
 or compliance claim.
 
+Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
+
 The printed config sets `FHIR_BACKEND=memory` and
 `LASTEHR_MCP_WRITES=proposal`. `--client cursor` adds `"type": "stdio"`.
 The default JSON output and `--client cursor` set the same env. Leaving
@@ -126,6 +128,14 @@ the repository line when stderr is a terminal. A failing `doctor` points at
 the issues URL. `LASTEHR_QUIET=1` or a non-terminal stderr hides the doctor
 line. The stdio server does not print either. `init` stdout stays the
 configuration text, including `--client json`.
+
+One-click install and a pasted `npx -y @lastehr/mcp` never run `init`. When
+stderr is a terminal, starting the server prints one line once per process:
+Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
+
+`LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client
+pipes stderr, so that process does not print the line. The approval dialog,
+tool results, tool descriptions, and server instructions do not include it.
 
 In `0.4.0`, `doctor --connect` also checks FHIR R4 metadata and a count-only
 Patient search for the stdio backend. It makes no chart write and prints no

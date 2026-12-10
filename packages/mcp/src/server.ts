@@ -27,6 +27,7 @@ import { HapiReadClient } from "./hapi.js";
 import { createSeededMemoryClient } from "./memory-seed.js";
 import { createMedplumClient } from "./medplum.js";
 import { createSandboxClient, SandboxPublicError } from "./sandbox-client.js";
+import { writeStarHint } from "./star-hint.js";
 import {
   createReadTools,
   type McpReadTool,
@@ -420,6 +421,8 @@ export async function startMcpServer(options?: {
       ? " In-process synthetic store: fixture records and approved writes last only until this process exits."
       : "";
   console.error(readyLine + memoryLine);
+  // One stderr line, terminal only. Piped MCP clients stay quiet here.
+  writeStarHint(options?.env ?? process.env);
 
   return started;
 }
