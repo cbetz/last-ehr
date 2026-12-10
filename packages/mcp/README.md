@@ -134,9 +134,8 @@ stderr is a terminal, starting the server prints one line once per process:
 Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
 
 `LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client
-pipes stderr, so the first approval dialog in that process shows the same
-sentence instead. Later dialogs do not. Tool results, tool descriptions,
-and server instructions do not include it.
+pipes stderr, so that process does not print the line. The approval dialog,
+tool results, tool descriptions, and server instructions do not include it.
 
 In `0.4.0`, `doctor --connect` also checks FHIR R4 metadata and a count-only
 Patient search for the stdio backend. It makes no chart write and prints no

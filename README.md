@@ -69,7 +69,7 @@ That JSON is stdout. On a terminal, stderr adds next steps: one read prompt, one
 
 One-click install and a pasted `npx -y @lastehr/mcp` never run `init`, so that block never appears. When stderr is a terminal, the running server prints one line once per process: Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
 
-`LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client pipes stderr, so the first approval dialog in that process shows the same sentence instead. Later dialogs do not. Tool results, tool descriptions, and server instructions do not include it.
+`LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client pipes stderr, so that process does not print the line. The approval dialog, tool results, tool descriptions, and server instructions do not include it.
 
 `--client cursor` adds `"type": "stdio"`. `--client claude-code` prints
 `claude mcp add lastehr -- npx -y @lastehr/mcp` plus comments. That

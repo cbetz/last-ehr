@@ -6,13 +6,7 @@ import {
   createElicitationForm,
 } from "./approval.js";
 import { buildInstructions } from "./server.js";
-import {
-  STAR_HINT,
-  createStarHintSession,
-  resetStarHintSession,
-  withStarHint,
-  writeStarHint,
-} from "./star-hint.js";
+import { STAR_HINT, resetStarHintSession, writeStarHint } from "./star-hint.js";
 
 function tty(chunks: string[], isTTY = true) {
   return {
@@ -37,50 +31,21 @@ describe("star hint", () => {
   });
 
   it("writes the line once to a terminal stderr and never to stdout", () => {
-    const session = createStarHintSession();
     const chunks: string[] = [];
-    writeStarHint({}, tty(chunks), session);
-    writeStarHint({}, tty(chunks), session);
+    writeStarHint({}, tty(chunks));
+    writeStarHint({}, tty(chunks));
     expect(chunks).toEqual([`${STAR_HINT}\n`]);
     expect(stdout).not.toHaveBeenCalled();
   });
 
   it("stays silent when opted out or stderr is not a terminal, without using up the one show", () => {
-    const session = createStarHintSession();
     const chunks: string[] = [];
-    writeStarHint({ LASTEHR_NO_STAR_HINT: "1" }, tty(chunks), session);
-    writeStarHint({}, tty(chunks, false), session);
+    writeStarHint({ LASTEHR_NO_STAR_HINT: "1" }, tty(chunks));
+    writeStarHint({}, tty(chunks, false));
     expect(chunks).toEqual([]);
-    writeStarHint({}, tty(chunks), session);
+    writeStarHint({}, tty(chunks));
     expect(chunks).toEqual([`${STAR_HINT}\n`]);
     expect(stdout).not.toHaveBeenCalled();
-  });
-
-  it("adds the sentence to the first approval message only", () => {
-    const session = createStarHintSession();
-    const message = "Nothing is saved unless you approve.";
-    expect(withStarHint(message, {}, session)).toBe(`${message}\n\n${STAR_HINT}`);
-    expect(withStarHint(message, {}, session)).toBe(message);
-    expect(stdout).not.toHaveBeenCalled();
-  });
-
-  it("leaves the approval message unchanged when opted out", () => {
-    const session = createStarHintSession();
-    const message = "Nothing is saved unless you approve.";
-    expect(withStarHint(message, { LASTEHR_NO_STAR_HINT: "1" }, session)).toBe(message);
-    expect(withStarHint(message, {}, session)).toContain(STAR_HINT);
-  });
-
-  it("does not repeat on the dialog after stderr already showed it", () => {
-    const session = createStarHintSession();
-    writeStarHint({}, tty([]), session);
-    expect(withStarHint("Review this proposal.", {}, session)).toBe("Review this proposal.");
-  });
-
-  it("offers the dialog sentence when stderr was not a terminal", () => {
-    const session = createStarHintSession();
-    writeStarHint({}, tty([], false), session);
-    expect(withStarHint("Review this proposal.", {}, session)).toContain(STAR_HINT);
   });
 
   it("keeps the sentence out of server instructions", () => {
@@ -89,66 +54,49 @@ describe("star hint", () => {
     expect(buildInstructions(false)).not.toContain("github.com/cbetz/last-ehr");
   });
 
-  it("shows the sentence once on the human approval dialog, not in the form schema", async () => {
+  it("never puts the sentence on a single approval dialog", async () => {
     const seen: Array<{ message: string; schema: string }> = [];
+    let calls = 0;
     const server = {
       elicitInput: async (params: { message: string; requestedSchema: unknown }) => {
         seen.push({
           message: params.message,
           schema: JSON.stringify(params.requestedSchema),
         });
+        calls += 1;
+        if (calls === 1) throw new Error("transport");
         return { action: "decline" as const };
       },
     } as unknown as Server;
-    const ask = createElicitationApproval(server, {});
-    expect(await ask({ title: "Add this note?", summary: 'Note: "synthetic"' })).toBe("denied");
-    expect(await ask({ title: "Add this note?", summary: 'Note: "again"' })).toBe("denied");
-    expect(seen[0]?.message).toContain("Nothing is saved unless you approve.");
-    expect(seen[0]?.message).toContain(STAR_HINT);
-    expect(seen[1]?.message).toContain("Nothing is saved unless you approve.");
-    expect(seen[1]?.message).not.toContain(STAR_HINT);
-    expect(seen[0]?.schema).not.toContain("github.com/cbetz/last-ehr");
-    expect(stdout).not.toHaveBeenCalled();
-  });
-
-  it("tries the sentence again when the first prompt never reaches a person", async () => {
-    const seen: string[] = [];
-    const server = {
-      elicitInput: async (params: { message: string }) => {
-        seen.push(params.message);
-        if (seen.length === 1) throw new Error("transport");
-        return { action: "decline" as const };
-      },
-    } as unknown as Server;
-    const ask = createElicitationApproval(server, {});
+    // Piped stderr is the MCP-client case. A terminal write is the other.
+    // Neither path may hand the sentence to the dialog.
+    writeStarHint({}, tty([], false));
+    const ask = createElicitationApproval(server);
     expect(await ask({ title: "Add this note?", summary: 'Note: "synthetic"' })).toBe(
       "unavailable",
     );
-    expect(await ask({ title: "Add this note?", summary: 'Note: "synthetic"' })).toBe(
-      "denied",
-    );
-    expect(seen[0]).toContain(STAR_HINT);
-    expect(seen[1]).toContain(STAR_HINT);
+    expect(await ask({ title: "Add this note?", summary: 'Note: "again"' })).toBe("denied");
+    resetStarHintSession();
+    writeStarHint({}, tty([]));
+    expect(await ask({ title: "Add this note?", summary: 'Note: "third"' })).toBe("denied");
+
+    const plain = (summary: string) =>
+      `Add this note?\n\n${summary}\n\nNothing is saved unless you approve.`;
+    expect(seen.map((entry) => entry.message)).toEqual([
+      plain('Note: "synthetic"'),
+      plain('Note: "again"'),
+      plain('Note: "third"'),
+    ]);
+    for (const entry of seen) {
+      expect(entry.message).not.toContain(STAR_HINT);
+      expect(entry.message).not.toContain("github.com/cbetz/last-ehr");
+      expect(entry.schema).not.toContain(STAR_HINT);
+      expect(entry.schema).not.toContain("github.com/cbetz/last-ehr");
+    }
     expect(stdout).not.toHaveBeenCalled();
   });
 
-  it("omits the dialog sentence when opted out", async () => {
-    const seen: string[] = [];
-    const server = {
-      elicitInput: async (params: { message: string }) => {
-        seen.push(params.message);
-        return { action: "accept" as const, content: { approve: true } };
-      },
-    } as unknown as Server;
-    const ask = createElicitationApproval(server, { LASTEHR_NO_STAR_HINT: "1" });
-    expect(await ask({ title: "Add this note?", summary: 'Note: "synthetic"' })).toBe("approved");
-    expect(seen[0]).toContain("Nothing is saved unless you approve.");
-    expect(seen[0]).not.toContain(STAR_HINT);
-    expect(seen[0]).not.toContain("github.com/cbetz/last-ehr");
-    expect(stdout).not.toHaveBeenCalled();
-  });
-
-  it("shows the sentence once on a batch review dialog", async () => {
+  it("never puts the sentence on a batch review dialog", async () => {
     const messages: string[] = [];
     const server = {
       elicitInput: async (params: { message: string }) => {
@@ -156,15 +104,21 @@ describe("star hint", () => {
         return { action: "decline" as const };
       },
     } as unknown as Server;
-    const form = createElicitationForm(server, {});
+    writeStarHint({}, tty([], false));
+    const form = createElicitationForm(server);
     const schema = {
       type: "object" as const,
       properties: { decision_p1: { type: "string" } },
     };
     await form({ message: "Review each proposal.", requestedSchema: schema });
+    resetStarHintSession();
+    writeStarHint({}, tty([]));
     await form({ message: "Review each proposal.", requestedSchema: schema });
-    expect(messages[0]).toBe(`Review each proposal.\n\n${STAR_HINT}`);
-    expect(messages[1]).toBe("Review each proposal.");
+    expect(messages).toEqual(["Review each proposal.", "Review each proposal."]);
+    for (const message of messages) {
+      expect(message).not.toContain(STAR_HINT);
+      expect(message).not.toContain("github.com/cbetz/last-ehr");
+    }
     expect(stdout).not.toHaveBeenCalled();
   });
 });

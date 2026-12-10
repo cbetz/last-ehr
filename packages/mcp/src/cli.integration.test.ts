@@ -383,10 +383,31 @@ describe("in-process synthetic backend over stdio", () => {
       expect(afterText).toContain("Approved synthetic note.");
       expect(afterText).not.toContain("Declined synthetic note.");
       expect(afterText).not.toContain(STAR_HINT);
-      expect(prompts).toHaveLength(2);
-      expect(prompts[0]).toContain(STAR_HINT);
-      expect(prompts[1]).not.toContain(STAR_HINT);
+
+      const held = await client.callTool({
+        name: "add_note",
+        arguments: { patientId, text: "Held synthetic note.", holdForReview: true },
+      });
+      expect(held.isError).toBeFalsy();
+      expect(toolText(held)).toContain("Held for batch review");
+      expect(toolText(held)).not.toContain(STAR_HINT);
+
+      const reviewed = await client.callTool({
+        name: "review_pending_proposals",
+        arguments: {},
+      });
+      expect(reviewed.isError).toBeFalsy();
+      expect(toolText(reviewed)).not.toContain(STAR_HINT);
+
+      expect(prompts).toHaveLength(3);
+      expect(prompts[0]).toContain("Nothing is saved unless you approve.");
       expect(prompts[1]).toContain("Nothing is saved unless you approve.");
+      expect(prompts[2]).toContain("Review each proposal");
+      expect(prompts[2]).toContain("Held synthetic note.");
+      for (const prompt of prompts) {
+        expect(prompt).not.toContain(STAR_HINT);
+        expect(prompt).not.toContain("github.com/cbetz/last-ehr");
+      }
       const stderr = stderrChunks.join("");
       expect(stderr).toContain("until this process exits");
       expect(stderr).not.toContain(STAR_HINT);

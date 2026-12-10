@@ -392,11 +392,11 @@ export function buildMcpServer({
         ? (liveServer) =>
             createWriteTools(
               backendClient as FhirWriteClient,
-              createElicitationApproval(liveServer, env),
+              createElicitationApproval(liveServer),
               {
                 ...writeToolOptionsFromConfig(config),
                 readLog,
-                requestForm: createElicitationForm(liveServer, env),
+                requestForm: createElicitationForm(liveServer),
               },
             ).map((tool) => gate(tool))
         : undefined,
@@ -421,8 +421,7 @@ export async function startMcpServer(options?: {
       ? " In-process synthetic store: fixture records and approved writes last only until this process exits."
       : "";
   console.error(readyLine + memoryLine);
-  // One stderr line, terminal only. Piped MCP clients stay quiet here; the
-  // first approval dialog carries the same sentence instead.
+  // One stderr line, terminal only. Piped MCP clients stay quiet here.
   writeStarHint(options?.env ?? process.env);
 
   return started;
