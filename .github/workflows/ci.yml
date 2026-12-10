@@ -107,7 +107,10 @@ jobs:
   local-hapi:
     name: Local scripted HAPI quickstart
     needs: build
-    runs-on: ubuntu-latest
+    # ubuntu-latest is Ubuntu 26.04, and Playwright 1.61's
+    # `install --with-deps` cannot resolve its font packages there
+    # (fonts-unifont and the rest). 24.04 is the image this job last passed on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       FHIR_BACKEND: hapi
