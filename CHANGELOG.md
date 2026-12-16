@@ -3,6 +3,18 @@
 This project is alpha. The changelog records adoption-relevant changes so
 self-hosters can tell what moved between pulls.
 
+## Unreleased
+
+- `npx -y @lastehr/mcp init --sandbox oracle-open` points the MCP server at
+  Oracle Health's public open FHIR sandbox
+  (`https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d`)
+  with no account or token. Reads are live synthetic records. Known
+  patients that return data include `Patient/12742400` (Tim Peters) and
+  `Patient/12724066` (Nancy Patchtest2). Approved writes are staged and
+  diffed, not posted. `init` writes `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1`
+  into the generated env. The same `--client` values as `init --demo` work.
+  Synthetic sandbox data only. Not a clinical or compliance claim.
+
 ## 0.5.6 — published (2026-11-28)
 
 `@lastehr/mcp` `0.5.6` is published. npm `latest` is

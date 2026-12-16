@@ -28,10 +28,12 @@ function configurationSummary(config: McpRuntimeConfig): string {
       ? "local no-auth HAPI"
       : config.backend === "memory"
         ? "in-process synthetic store"
-        : config.sandbox
-        ? config.sandbox.accessToken
-          ? "pre-minted access token"
-          : "SMART private_key_jwt"
+        : config.sandbox?.openReadOnly
+          ? "public open sandbox, no token"
+          : config.sandbox
+          ? config.sandbox.accessToken
+            ? "pre-minted access token"
+            : "SMART private_key_jwt"
       : config.transport === "http"
         ? "per-caller OAuth (token exchange)"
         : config.accessToken

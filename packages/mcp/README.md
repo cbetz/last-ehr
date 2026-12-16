@@ -14,7 +14,10 @@ a Medplum project, the Last EHR repository's local HAPI evaluation stack
 `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` — the Epic and Oracle Health sandboxes
 (`LASTEHR_BACKEND=epic|oracle`) and a generic SMART Backend Services server
 (`LASTEHR_BACKEND=smart`). The sandboxes do not support delete, so an approved
-write persists. Synthetic data only. This is not a clinical or compliance
+write persists. `init --sandbox oracle-open` is the public open sandbox
+(`LASTEHR_BACKEND=oracle-open`): no account or token, and an approved write
+is staged and not posted. `init` writes the experimental flag into that
+config. Synthetic data only. This is not a clinical or compliance
 claim.
 
 Read-only by default, and the reads are the same ones the Last EHR web agent
@@ -49,6 +52,8 @@ npx -y @lastehr/mcp init --demo --client cursor
 `init --demo` runs synthetic seed patients in-process, and approved writes
 vanish when the process exits. Synthetic data only. This is not a clinical
 or compliance claim.
+
+Against Oracle Health's public sandbox, no keys: `npx -y @lastehr/mcp init --sandbox oracle-open`
 
 Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
 

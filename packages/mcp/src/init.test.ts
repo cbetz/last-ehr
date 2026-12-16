@@ -71,6 +71,7 @@ describe("MCP setup output", () => {
       expect(renderInit(client)).not.toContain("www.lastehr.com/docs");
       expect(renderInit(client, "epic")).not.toContain("github.com/cbetz/last-ehr");
       expect(renderInit(client, "memory")).not.toContain("github.com/cbetz/last-ehr");
+      expect(renderInit(client, "oracle-open")).not.toContain("github.com/cbetz/last-ehr");
     }
   });
 });

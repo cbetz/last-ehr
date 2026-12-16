@@ -2,7 +2,7 @@ import { MCP_SERVER_VERSION } from "./server.js";
 import type { SandboxBackend } from "./sandbox-config.js";
 
 export type McpClient = "json" | "claude-code" | "cursor";
-export type InitBackend = "medplum" | "memory" | SandboxBackend;
+export type InitBackend = "medplum" | "memory" | SandboxBackend | "oracle-open";
 
 const packageSpecifier = `@lastehr/mcp@${MCP_SERVER_VERSION}`;
 
@@ -10,6 +10,33 @@ const DEMO_ENV = {
   FHIR_BACKEND: "memory",
   LASTEHR_MCP_WRITES: "proposal",
 } as const;
+
+const ORACLE_OPEN_ENV = {
+  LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS: "1",
+  LASTEHR_BACKEND: "oracle-open",
+  LASTEHR_MCP_WRITES: "proposal",
+} as const;
+
+function renderOracleOpenInit(client: McpClient): string {
+  const server = {
+    command: "npx",
+    args: ["-y", packageSpecifier],
+    env: ORACLE_OPEN_ENV,
+  };
+  if (client === "claude-code") {
+    return [
+      "# Oracle Health public open sandbox (fhir-open.cerner.com). No account or token.",
+      "# Reads are synthetic sandbox records. Approved writes are staged and not posted.",
+      `claude mcp add lastehr --env LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1 --env LASTEHR_BACKEND=oracle-open --env LASTEHR_MCP_WRITES=proposal -- npx -y ${packageSpecifier}`,
+      "",
+    ].join("\n");
+  }
+  const config =
+    client === "cursor"
+      ? { mcpServers: { lastehr: { type: "stdio", ...server } } }
+      : { mcpServers: { lastehr: server } };
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
 
 function renderMemoryInit(client: McpClient): string {
   const server = {
@@ -109,6 +136,7 @@ export function renderInit(
   backend: InitBackend = "medplum",
 ): string {
   if (backend === "memory") return renderMemoryInit(client);
+  if (backend === "oracle-open") return renderOracleOpenInit(client);
   if (backend !== "medplum") {
     const server = {
       command: "npx",

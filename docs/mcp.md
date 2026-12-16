@@ -10,6 +10,16 @@ npx -y @lastehr/mcp init --demo --client cursor
 
 `init --demo` runs synthetic seed patients in-process, and approved writes vanish when the process exits. Synthetic data only. This is not a clinical or compliance claim.
 
+Against Oracle Health's public sandbox, no keys:
+
+```bash
+npx -y @lastehr/mcp init --sandbox oracle-open
+npx -y @lastehr/mcp init --sandbox oracle-open --client claude-code
+npx -y @lastehr/mcp init --sandbox oracle-open --client cursor
+```
+
+Reads go to `https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d` with no account or token. Records there are synthetic sandbox data. Known patients that return data: `Patient/12742400` (Tim Peters) and `Patient/12724066` (Nancy Patchtest2). An approved write is staged and diffed against what would be sent. It is not posted. `init` writes `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` into the generated env. The same `--client` values as `init --demo` work. `doctor` GETs metadata and does not send a write.
+
 A FHIR MCP server exposes patient-chart operations as tools through the
 Model Context Protocol. `@lastehr/mcp` is Last EHR's open-source implementation:
 your MCP client supplies the agent and model, while this package reads from
@@ -40,12 +50,14 @@ in-process synthetic store seeded from this repository's fixtures. No
 account, token, or Docker. Approved writes stay in that process and vanish
 when it exits. Synthetic data only. This is not a clinical or compliance
 claim.
-`LASTEHR_BACKEND=epic|oracle|smart` with
+`LASTEHR_BACKEND=oracle-open`, from `init --sandbox oracle-open`, reads
+Oracle Health's public open sandbox with no token. Approved writes are
+staged and not posted. `LASTEHR_BACKEND=epic|oracle|smart` with
 `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` selects SMART Backend Services for the
-Epic sandbox, the Oracle Health sandbox, or another token endpoint. Those
-sandboxes do not support delete, so an approved Observation persists. They
-are not a supported production configuration and not a clinical or
-compliance claim. Setup is in
+Epic sandbox, the Oracle Health secure sandbox, or another token endpoint.
+Those credentialed sandboxes do not support delete, so an approved
+Observation persists. They are not a supported production configuration and
+not a clinical or compliance claim. Setup is in
 [Epic and Oracle Health sandboxes](./adapters/epic-cerner.md) and the
 [0.5.1 notes](./releases/mcp-0.5.1.md). The separate checkout-only
 Local Lab below exposes just two read tools against four synthetic patients.

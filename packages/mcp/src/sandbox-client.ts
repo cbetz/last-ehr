@@ -5,6 +5,12 @@ import type {
   ResourceType,
 } from "@medplum/fhirtypes";
 
+import {
+  oracleOpenHttpMessage,
+  oracleOpenTransportMessage,
+  ORACLE_OPEN_UNREACHABLE,
+  stageOpenSandboxWrite,
+} from "./oracle-open.js";
 import type { SandboxConfig } from "./sandbox-config.js";
 import { createSandboxTokenSource } from "./sandbox-auth.js";
 import type { FhirWriteClient } from "./write-tools.js";
@@ -100,19 +106,131 @@ async function readCappedText(res: Response): Promise<string> {
 }
 
 /**
+ * Public open sandbox. GET only. An approved write is staged in memory and
+ * createResource does not call fetch, so a missed call site still cannot post.
+ */
+function createOpenSandboxClient(
+  config: SandboxConfig,
+  fetchFn: typeof globalThis.fetch,
+): FhirWriteClient {
+  const baseUrl = config.baseUrl.replace(/\/+$/, "");
+
+  const request = async (path: string): Promise<string> => {
+    let response: Response;
+    try {
+      response = await fetchFn(`${baseUrl}${path}`, {
+        method: "GET",
+        headers: { accept: "application/fhir+json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new SandboxPublicError(
+        oracleOpenTransportMessage(error) ?? ORACLE_OPEN_UNREACHABLE,
+      );
+    }
+    if (!response.ok || (response.status >= 300 && response.status < 400)) {
+      await response.body?.cancel().catch(() => {});
+      throw new SandboxPublicError(oracleOpenHttpMessage(response.status));
+    }
+    let text: string;
+    try {
+      text = await readCappedText(response);
+    } catch (error) {
+      if (error instanceof SandboxPublicError) throw error;
+      const transport = oracleOpenTransportMessage(error);
+      if (transport) throw new SandboxPublicError(transport);
+      if (error instanceof Error && error.message === "FHIR response exceeded the size limit.") {
+        throw new SandboxPublicError(
+          "Oracle Health's public open sandbox returned a response that was too large to read. Nothing was written.",
+        );
+      }
+      throw new SandboxPublicError(ORACLE_OPEN_UNREACHABLE);
+    }
+    return text;
+  };
+
+  const parseJson = (text: string): unknown => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new SandboxPublicError(
+        "Oracle Health's public open sandbox returned a response that could not be read. Nothing was written.",
+      );
+    }
+  };
+
+  // Cerner rejects `_count` when `_id` is also set. Same adjustment as
+  // adjustOracleHealthSearchParams in lib/fhir/oracle-health.ts.
+  const searchParams = (params?: Record<string, string>) => {
+    if (!params?._id || !params._count) return params;
+    const rest = { ...params };
+    delete rest._count;
+    return rest;
+  };
+
+  const stage = (resource: Resource) => stageOpenSandboxWrite(resource);
+
+  return {
+    async search(resourceType, params) {
+      const adjusted = searchParams(params);
+      const query =
+        adjusted && Object.keys(adjusted).length > 0
+          ? `?${new URLSearchParams(adjusted).toString()}`
+          : "";
+      const text = await request(`/${resourceType}${query}`);
+      return parseJson(text) as Bundle<ExtractResource<typeof resourceType>>;
+    },
+    async searchResources(resourceType, params) {
+      const bundle = await this.search(resourceType, params);
+      return (bundle.entry ?? [])
+        .filter((entry) => !entry.search?.mode || entry.search.mode === "match")
+        .map((entry) => entry.resource)
+        .filter((resource): resource is ExtractResource<typeof resourceType> => resource !== undefined);
+    },
+    async createResource(resource) {
+      const staged = stage(resource);
+      return { ...resource, id: staged.stagedId };
+    },
+    stageApprovedWrite(resource) {
+      return Promise.resolve(stage(resource));
+    },
+    async readResource(resourceType, id) {
+      if (!RESOURCE_ID.test(id)) {
+        throw new SandboxPublicError("FHIR read refused: the resource id is not a safe id.");
+      }
+      const text = await request(`/${resourceType}/${encodeURIComponent(id)}`);
+      const parsed = parseJson(text) as ExtractResource<typeof resourceType> | undefined;
+      if (!parsed || parsed.resourceType !== resourceType) {
+        throw new SandboxPublicError("FHIR read did not return the requested resource.");
+      }
+      return parsed;
+    },
+  };
+}
+
+/**
  * FHIR client for Epic, Oracle Health, or a generic SMART Backend Services
  * server. Writes use application/fhir+json. Epic's empty 201 body is read
  * from Location. Search HTTP 403 becomes a static missing-scope error.
+ * LASTEHR_BACKEND=oracle-open is the public sandbox: no token, and no write
+ * leaves the process.
  */
 export function createSandboxClient(
   config: SandboxConfig,
   fetchFn: typeof globalThis.fetch = globalThis.fetch,
 ): FhirWriteClient {
+  if (config.openReadOnly) return createOpenSandboxClient(config, fetchFn);
   const baseUrl = config.baseUrl.replace(/\/+$/, "");
   const token = config.accessToken
     ? async () => config.accessToken as string
     : async () => {
         if (!config.clientId || !config.privateKeyPem) {
+          throw new SandboxPublicError(
+            "SMART credentials are incomplete. No secret was logged.",
+          );
+        }
+        if (!config.tokenUrl) {
           throw new SandboxPublicError(
             "SMART credentials are incomplete. No secret was logged.",
           );

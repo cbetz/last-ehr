@@ -8,6 +8,11 @@ import type {
 } from "@medplum/fhirtypes";
 import { z } from "zod";
 
+import {
+  ORACLE_OPEN_TOOL_NOTE,
+  ORACLE_OPEN_WRITE_NOTICE,
+  stageOpenSandboxWrite,
+} from "./oracle-open.js";
 import type { ApprovalRequest, RequestApproval, RequestElicitationForm } from "./approval.js";
 import { ProposalInbox } from "./batch-review.js";
 import {
@@ -70,6 +75,15 @@ export interface FhirWriteClient extends FhirReadClient {
     resourceType: K,
     id: string,
   ): Promise<ExtractResource<K>>;
+  /**
+   * When present, an approved write is staged here and createResource is
+   * not called. The open sandbox implements this without a network write.
+   */
+  stageApprovedWrite?(resource: Resource): Promise<{
+    stagedId: string;
+    resource: Resource;
+    diff: string;
+  }>;
 }
 
 /** Tag every approved MCP write for discoverability and audit queries. */
@@ -159,6 +173,13 @@ export type WriteToolOptions = {
    * the tool result itself says the row is not on a FHIR server.
    */
   memoryNotice?: string;
+  /**
+   * Public open sandbox. An approved write is staged and diffed. createResource
+   * is not called, so nothing is posted.
+   */
+  stageWrites?: boolean;
+  /** Appended to write-tool descriptions when stageWrites is set. */
+  openSandboxNote?: string;
   /**
    * Batch-review form. Absent only for an embedder that has not wired
    * elicitation; review_pending_proposals then leaves every proposal pending.
@@ -330,10 +351,12 @@ export function writeToolOptionsFromConfig(config: {
     encounter?: string;
     performer?: string;
     includeMetaTag?: boolean;
+    openReadOnly?: boolean;
   };
 }): WriteToolOptions {
-  const profile =
-    config.sandbox?.profile === "epic"
+  const profile = config.sandbox?.openReadOnly
+    ? undefined
+    : config.sandbox?.profile === "epic"
       ? EPIC_VENDOR_PROFILE
       : config.sandbox?.profile === "oracle"
         ? ORACLE_VENDOR_PROFILE
@@ -346,6 +369,9 @@ export function writeToolOptionsFromConfig(config: {
     performer: config.sandbox?.performer,
     ...(config.sandbox?.includeMetaTag ? { includeMetaTag: true } : {}),
     ...(config.backend === "memory" ? { memoryNotice: MEMORY_WRITE_NOTICE } : {}),
+    ...(config.sandbox?.openReadOnly
+      ? { stageWrites: true, openSandboxNote: ORACLE_OPEN_TOOL_NOTE }
+      : {}),
   };
 }
 
@@ -412,12 +438,46 @@ export function createWriteTools(
   // and the commit-time clock stay off it; they are stamped at save.
   const renderApproval = (summary: string, proposed: unknown, input: unknown) =>
     formatProposalReview({
-      summary,
+      summary: options.stageWrites
+        ? `${summary}\n\n${ORACLE_OPEN_WRITE_NOTICE}`
+        : summary,
       proposed,
       cited: parseCitedEvidence(input),
       reads: options.readLog?.snapshot(),
       readsTruncated: options.readLog?.wasTruncated(),
     });
+
+  // The open sandbox never reaches createResource. A missing stage method
+  // still stages locally, so a wiring gap cannot fall through to a POST.
+  const saveApproved = async (
+    resource: Resource,
+  ): Promise<
+    | { staged: true; result: Record<string, unknown> }
+    | { staged: false; created: Resource & { id: string } }
+  > => {
+    if (!options.stageWrites) {
+      const created = await client.createResource(resource);
+      await emitWriteProvenance(resource.resourceType, created.id);
+      return { staged: false, created };
+    }
+    const staged = client.stageApprovedWrite
+      ? await client.stageApprovedWrite(resource)
+      : stageOpenSandboxWrite(resource);
+    return {
+      staged: true,
+      result: {
+        saved: false,
+        staged: true,
+        persisted: false,
+        dryRun: true,
+        resourceType: resource.resourceType,
+        stagedId: staged.stagedId,
+        resource: staged.resource,
+        diff: staged.diff,
+        outcome: ORACLE_OPEN_WRITE_NOTICE,
+      },
+    };
+  };
 
   const vendorOnlyObservation = (): { saved: false; outcome: string } | undefined => {
     const blocked = vendorBlocksTool(options.vendor, "other");
@@ -586,8 +646,9 @@ export function createWriteTools(
               payload: [{ contentString: text }],
               meta: { tag: [MCP_WRITE_TAG], security: [AIAST_LABEL] },
             };
-            const created = await client.createResource(resource);
-            await emitWriteProvenance("Communication", created.id);
+            const saved = await saveApproved(resource);
+            if (saved.staged) return saved.result;
+            const created = saved.created;
             return {
               saved: true,
               resourceType: "Communication",
@@ -699,8 +760,9 @@ export function createWriteTools(
         const commit = () =>
           commitPrepared(proposal, pinned.pins, async () => {
             const saving = { ...prepared, effectiveDateTime: new Date().toISOString() };
-            const created = await client.createResource(saving);
-            await emitWriteProvenance("Observation", created.id);
+            const saved = await saveApproved(saving);
+            if (saved.staged) return saved.result;
+            const created = saved.created;
             const readBack = await readBackAfterCreate(saving, created);
             return {
               saved: true,
@@ -844,8 +906,9 @@ export function createWriteTools(
               ],
               meta: { tag: [MCP_WRITE_TAG], security: [AIAST_LABEL] },
             };
-            const created = await client.createResource(resource);
-            await emitWriteProvenance("Observation", created.id);
+            const saved = await saveApproved(resource);
+            if (saved.staged) return { ...saved.result, supersedes };
+            const created = saved.created;
             return {
               saved: true,
               resourceType: "Observation",
@@ -933,8 +996,9 @@ export function createWriteTools(
                 : {}),
               meta: { tag: [MCP_WRITE_TAG], security: [AIAST_LABEL] },
             };
-            const created = await client.createResource(resource);
-            await emitWriteProvenance("Task", created.id);
+            const saved = await saveApproved(resource);
+            if (saved.staged) return saved.result;
+            const created = saved.created;
             return {
               saved: true,
               resourceType: "Task",
@@ -991,5 +1055,13 @@ export function createWriteTools(
   // callable (a call falls into the server's Unknown-tool branch) — rather
   // than listed-but-denied, which would invite proposals that can never
   // commit. Dynamic per-call decisions belong in `policy`.
-  return [...offered, ...batchTools];
+  const listed = [...offered, ...batchTools];
+  if (!options.openSandboxNote) return listed;
+  const note = options.openSandboxNote;
+  return listed.map((tool) => ({
+    ...tool,
+    description: tool.description.includes(note)
+      ? tool.description
+      : `${tool.description} ${note}`,
+  }));
 }
