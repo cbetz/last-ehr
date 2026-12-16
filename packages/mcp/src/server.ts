@@ -26,6 +26,10 @@ import {
 import { HapiReadClient } from "./hapi.js";
 import { createSeededMemoryClient } from "./memory-seed.js";
 import { createMedplumClient } from "./medplum.js";
+import {
+  appendOracleOpenToolNote,
+  ORACLE_OPEN_INSTRUCTIONS,
+} from "./oracle-open.js";
 import { createSandboxClient, SandboxPublicError } from "./sandbox-client.js";
 import { writeStarHint } from "./star-hint.js";
 import {
@@ -116,6 +120,7 @@ export function buildInstructions(
           `This server is FHIR_BACKEND=memory. Its records are synthetic fixtures held in this process, not a chart on a FHIR server. ${MEMORY_WRITE_NOTICE}`,
         ]
       : []),
+    ...(backend === "oracle-open" ? [ORACLE_OPEN_INSTRUCTIONS] : []),
   ].join("\n\n");
 }
 
@@ -328,6 +333,17 @@ function lazyBackend(connect: () => Promise<FhirWriteClient>): {
       return inner.readResource.bind(inner);
     },
   });
+  // Present only after the open-sandbox client connects, and only when that
+  // client stages writes. A credentialed backend leaves this undefined, so
+  // its approve path still calls createResource.
+  Object.defineProperty(client, "stageApprovedWrite", {
+    configurable: true,
+    enumerable: false,
+    get() {
+      if (!inner?.stageApprovedWrite) return undefined;
+      return inner.stageApprovedWrite.bind(inner);
+    },
+  });
   return {
     client,
     ready: async () => {
@@ -383,7 +399,13 @@ export function buildMcpServer({
   const gate = <T extends { execute(input: unknown): Promise<unknown> }>(tool: T): T =>
     client ? tool : deferUntilBackendReady(tool, ready);
   const readLog = new SessionReadLog();
-  const tools = createReadTools(backendClient, readLog).map((tool) => gate(tool));
+  const tools = createReadTools(backendClient, readLog)
+    .map((tool) =>
+      config.backend === "oracle-open"
+        ? { ...tool, description: appendOracleOpenToolNote(tool.description) }
+        : tool,
+    )
+    .map((tool) => gate(tool));
   const offersWrites = config.writePolicy === "proposal";
   const server = createMcpServer(tools, {
     readLog,
@@ -416,11 +438,13 @@ export async function startMcpServer(options?: {
     started.config.writePolicy === "proposal"
       ? `Last EHR MCP server ready: ${started.tools.length} read-only tools, plus elicitation-gated write proposals when the client supports approvals.`
       : `Last EHR MCP server ready: ${started.tools.length} read-only tools.`;
-  const memoryLine =
+  const backendLine =
     started.config.backend === "memory"
       ? " In-process synthetic store: fixture records and approved writes last only until this process exits."
-      : "";
-  console.error(readyLine + memoryLine);
+      : started.config.backend === "oracle-open"
+        ? " Oracle Health public open sandbox: reads are live synthetic records; approved writes are staged and not posted."
+        : "";
+  console.error(readyLine + backendLine);
   // One stderr line, terminal only. Piped MCP clients stay quiet here.
   writeStarHint(options?.env ?? process.env);
 

@@ -1,3 +1,7 @@
+import {
+  ORACLE_OPEN_UNREACHABLE,
+  oracleOpenHttpMessage,
+} from "./oracle-open.js";
 import type { SandboxConfig } from "./sandbox-config.js";
 import {
   assertPrivateKeyLoads,
@@ -37,10 +41,56 @@ async function readLimited(response: Response): Promise<string> {
  * and, when set, the JWKS URL. Never includes a key, assertion, or token
  * in the lines it returns.
  */
+/**
+ * GET metadata on the public open sandbox. No Authorization header, and no
+ * write. A down or rate-limited host becomes one static line.
+ */
+async function probeOpenSandbox(
+  config: SandboxConfig,
+  fetchFn: typeof globalThis.fetch,
+): Promise<SandboxDoctorReport> {
+  const lines = [
+    "Oracle Health public open sandbox. No token is configured. Approved writes are staged and not posted.",
+  ];
+  const url = new URL("metadata", `${config.baseUrl.replace(/\/+$/, "")}/`);
+  try {
+    const response = await fetchFn(url, {
+      method: "GET",
+      headers: { accept: "application/fhir+json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok || (response.status >= 300 && response.status < 400)) {
+      await response.body?.cancel().catch(() => {});
+      lines.push(oracleOpenHttpMessage(response.status));
+      return { ok: false, lines };
+    }
+    let parsed: { resourceType?: unknown };
+    try {
+      parsed = JSON.parse(await readLimited(response)) as { resourceType?: unknown };
+    } catch {
+      lines.push("Metadata response could not be read. Nothing was written.");
+      return { ok: false, lines };
+    }
+    if (parsed.resourceType !== "CapabilityStatement") {
+      lines.push(
+        "Metadata response was not a CapabilityStatement. No body was printed. Nothing was written.",
+      );
+      return { ok: false, lines };
+    }
+    lines.push("Metadata request succeeded. No chart write was attempted.");
+    return { ok: true, lines };
+  } catch {
+    lines.push(ORACLE_OPEN_UNREACHABLE);
+    return { ok: false, lines };
+  }
+}
+
 export async function runSandboxDoctor(
   config: SandboxConfig,
   fetchFn: typeof globalThis.fetch = globalThis.fetch,
 ): Promise<SandboxDoctorReport> {
+  if (config.openReadOnly) return probeOpenSandbox(config, fetchFn);
   const lines: string[] = [];
   let ok = true;
 
@@ -104,6 +154,10 @@ export async function runSandboxDoctor(
   let bearer = config.accessToken;
   if (!bearer && config.clientId && config.privateKeyPem) {
     try {
+      if (!config.tokenUrl) {
+        lines.push("Token URL is missing. No credential was printed.");
+        return { ok: false, lines };
+      }
       const minted = await createSandboxTokenSource({
         clientId: config.clientId,
         privateKeyPem: config.privateKeyPem,

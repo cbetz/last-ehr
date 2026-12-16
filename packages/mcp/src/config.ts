@@ -2,7 +2,14 @@ import { readSandboxConfig, type SandboxConfig } from "./sandbox-config.js";
 
 export type McpWritePolicy = "read-only" | "proposal";
 
-export type McpBackend = "medplum" | "hapi" | "memory" | "epic" | "oracle" | "smart";
+export type McpBackend =
+  | "medplum"
+  | "hapi"
+  | "memory"
+  | "epic"
+  | "oracle"
+  | "oracle-open"
+  | "smart";
 
 /**
  * "stdio" (default) is one operator on one machine, using their own credential
@@ -65,8 +72,9 @@ export type McpRuntimeConfig = {
   /** Present only when transport is "http". */
   http?: McpHttpConfig;
   /**
-   * Set for LASTEHR_BACKEND=epic|oracle|smart. Holds the private key in
-   * memory the same way accessToken does. Doctor and logs must not print it.
+   * Set for LASTEHR_BACKEND=epic|oracle|smart|oracle-open. A credentialed
+   * sandbox holds the private key in memory the same way accessToken does.
+   * oracle-open does not. Doctor and logs must not print a key.
    */
   sandbox?: SandboxConfig;
 };
@@ -233,7 +241,9 @@ export function loadMcpConfig(
     }
     if (transport === "http") {
       throw new McpConfigurationError(
-        "LASTEHR_MCP_TRANSPORT=http cannot be combined with LASTEHR_BACKEND. A sandbox private key is one operator's credential, not a per-caller token.",
+        sandbox.config.openReadOnly
+          ? "LASTEHR_MCP_TRANSPORT=http cannot be combined with LASTEHR_BACKEND=oracle-open. The open sandbox has no per-caller token."
+          : "LASTEHR_MCP_TRANSPORT=http cannot be combined with LASTEHR_BACKEND. A sandbox private key is one operator's credential, not a per-caller token.",
       );
     }
     return {

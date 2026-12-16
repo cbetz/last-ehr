@@ -7,8 +7,8 @@ import { pathToFileURL } from "node:url";
 import { writeDoctorNextStep, writeInitNextSteps } from "./cli-hints.js";
 import { McpConfigurationError, loadMcpConfig } from "./config.js";
 import { runDoctor } from "./doctor.js";
-import { isMcpClient, renderInit, sandboxGuide, type McpClient } from "./init.js";
-import { isSandboxBackend, type SandboxBackend } from "./sandbox-config.js";
+import { isMcpClient, renderInit, sandboxGuide, type InitBackend, type McpClient } from "./init.js";
+import { isSandboxBackend } from "./sandbox-config.js";
 import { MCP_SERVER_VERSION, startMcpServer } from "./server.js";
 
 function hasExplicitMedplumAuth(env: NodeJS.ProcessEnv) {
@@ -39,7 +39,7 @@ function help() {
     "",
     "Usage:",
     "  npx -y @lastehr/mcp                 Start the stdio MCP server",
-    "  npx -y @lastehr/mcp init [--client json|claude-code|cursor] [--backend epic|oracle|smart] [--demo]",
+    "  npx -y @lastehr/mcp init [--client json|claude-code|cursor] [--backend epic|oracle|smart] [--sandbox oracle-open] [--demo]",
     "  npx -y @lastehr/mcp doctor          Validate local configuration",
     "  npx -y @lastehr/mcp doctor --connect  Probe stdio FHIR metadata and count-only Patient search",
     "  npx -y @lastehr/mcp bench           Run the write-safety benchmark when this checkout includes bench/",
@@ -50,6 +50,7 @@ function help() {
     "Remote: LASTEHR_MCP_TRANSPORT=http with LASTEHR_MCP_RESOURCE, _OAUTH_ISSUER,",
     "_OAUTH_JWKS_URI, _EXCHANGE_CLIENT_ID, _TOKEN_ENDPOINT (see docs/remote-mcp.md).",
     "Sandboxes: LASTEHR_BACKEND=epic|oracle|smart and LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1.",
+    "Public sandbox, no keys: init --sandbox oracle-open. Reads Oracle Health's open sandbox. Approved writes are staged and not posted.",
     "Local stack: FHIR_BACKEND=hapi with HAPI_BASE_URL or FHIR_BASE_URL",
     "(no credentials; the local no-auth evaluation stack, synthetic data only).",
     "In-process demo: FHIR_BACKEND=memory, or init --demo. No account, token, or Docker.",
@@ -57,15 +58,25 @@ function help() {
   ].join("\n");
 }
 
-function initArgs(args: string[]): { client: McpClient; backend: "medplum" | "memory" | SandboxBackend } {
+function initArgs(args: string[]): { client: McpClient; backend: InitBackend } {
   let client: McpClient = "json";
-  let backend: "medplum" | "memory" | SandboxBackend = "medplum";
+  let backend: InitBackend = "medplum";
   let demo = false;
+  let sandbox: "oracle-open" | undefined;
+  let backendExplicit = false;
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index];
     const value = args[index + 1];
     if (flag === "--demo") {
       demo = true;
+      continue;
+    }
+    if (flag === "--sandbox") {
+      if (value !== "oracle-open") {
+        throw new McpConfigurationError("init --sandbox accepts oracle-open.");
+      }
+      sandbox = value;
+      index += 1;
       continue;
     }
     if (flag === "--client" && value && isMcpClient(value)) {
@@ -75,18 +86,28 @@ function initArgs(args: string[]): { client: McpClient; backend: "medplum" | "me
     }
     if (flag === "--backend" && value && (value === "medplum" || isSandboxBackend(value))) {
       backend = value;
+      backendExplicit = true;
       index += 1;
       continue;
     }
     throw new McpConfigurationError(
-      "init accepts --client json|claude-code|cursor, --backend medplum|epic|oracle|smart, and --demo.",
+      "init accepts --client json|claude-code|cursor, --backend medplum|epic|oracle|smart, --sandbox oracle-open, and --demo.",
     );
+  }
+  if (sandbox && demo) {
+    throw new McpConfigurationError(
+      "init --sandbox cannot be combined with --demo. --demo selects the in-process synthetic store.",
+    );
+  }
+  if (sandbox && backendExplicit) {
+    throw new McpConfigurationError("init --sandbox cannot be combined with --backend.");
   }
   if (demo && backend !== "medplum") {
     throw new McpConfigurationError(
       "init --demo cannot be combined with --backend. --demo selects the in-process synthetic store.",
     );
   }
+  if (sandbox) backend = "oracle-open";
   if (demo) backend = "memory";
   return { client, backend };
 }
@@ -116,10 +137,19 @@ export async function runCli(
   if (command === "init") {
     const parsed = initArgs(args.slice(1));
     process.stdout.write(renderInit(parsed.client, parsed.backend));
-    if (parsed.backend !== "medplum" && parsed.backend !== "memory") {
+    if (
+      parsed.backend !== "medplum" &&
+      parsed.backend !== "memory" &&
+      parsed.backend !== "oracle-open"
+    ) {
       process.stderr.write(`${sandboxGuide(parsed.backend)}\n`);
     }
-    writeInitNextSteps(env);
+    writeInitNextSteps(
+      env,
+      process.stderr,
+      process.stdout,
+      parsed.backend === "oracle-open" ? "oracle-open" : "default",
+    );
     return;
   }
 

@@ -45,13 +45,13 @@
         },
         {
           "name": "LASTEHR_BACKEND",
-          "description": "epic, oracle, or smart. Requires LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1. Sandbox writes are approval-gated and persist because those sandboxes do not support delete.",
+          "description": "epic, oracle, smart, or oracle-open. epic, oracle, and smart require LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1 and SMART credentials; an approved write persists because those sandboxes do not support delete. oracle-open is the public open sandbox with no token; approved writes are staged and not posted. init --sandbox oracle-open writes the experimental flag into the generated env.",
           "isRequired": false,
           "isSecret": false
         },
         {
           "name": "LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS",
-          "description": "Set to 1 to enable LASTEHR_BACKEND epic, oracle, or smart.",
+          "description": "Set to 1 to enable LASTEHR_BACKEND epic, oracle, smart, or oracle-open. init --sandbox oracle-open writes this into the generated env.",
           "isRequired": false,
           "isSecret": false
         },

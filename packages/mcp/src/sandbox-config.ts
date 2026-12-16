@@ -9,14 +9,30 @@ export const ORACLE_SANDBOX_BASE_URL =
 export const ORACLE_SANDBOX_TOKEN_URL =
   "https://authorization.cerner.com/tenants/ec2458f2-1e24-41c8-b71b-0e701af7583d/hosts/fhir-ehr-code.cerner.com/protocols/oauth2/profiles/smart-v1/token";
 
+/**
+ * Public open sandbox. Same host as ORACLE_HEALTH_OPEN_SANDBOX_BASE_URL in
+ * lib/fhir/oracle-health.ts. No token. Reads are live; writes are staged.
+ */
+export const ORACLE_OPEN_SANDBOX_BASE_URL =
+  "https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d";
+
 export type SandboxBackend = "epic" | "oracle" | "smart";
 
+/** Keyless public sandbox. Not a SMART Backend Services target. */
+export type OpenSandboxBackend = "oracle-open";
+
 export type SandboxConfig = {
-  backend: SandboxBackend;
-  /** Set for epic and oracle. Unset for a generic SMART server. */
+  backend: SandboxBackend | OpenSandboxBackend;
+  /** Set for epic and oracle. Unset for a generic SMART server and for oracle-open. */
   profile?: "epic" | "oracle";
   baseUrl: string;
-  tokenUrl: string;
+  /** Unset for the public open sandbox, which has no token endpoint. */
+  tokenUrl?: string;
+  /**
+   * Public open sandbox. Reads send no Authorization header. An approved
+   * write is staged and diffed; createResource does not POST.
+   */
+  openReadOnly?: boolean;
   clientId?: string;
   /** Present only in memory. Never interpolate this into a log or error. */
   privateKeyPem?: string;
@@ -87,14 +103,48 @@ export type SandboxRead =
   | { state: "error"; message: string }
   | { state: "ready"; config: SandboxConfig };
 
+function readOracleOpenConfig(env: Env): SandboxRead {
+  if (!experimentalSandboxEnabled(env)) {
+    return {
+      state: "error",
+      message:
+        "LASTEHR_BACKEND=oracle-open stays off unless LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1. The public open sandbox is read-only: approved writes are staged and not posted. See docs/adapters/epic-cerner.md.",
+    };
+  }
+  const baseUrl = pick(env, "LASTEHR_FHIR_BASE_URL") ?? ORACLE_OPEN_SANDBOX_BASE_URL;
+  try {
+    const base = new URL(baseUrl);
+    if (!["https:", "http:"].includes(base.protocol) || base.username || base.password) {
+      throw new Error("url");
+    }
+  } catch {
+    return {
+      state: "error",
+      message: "LASTEHR_FHIR_BASE_URL must be an HTTP(S) URL without userinfo.",
+    };
+  }
+  // Credentials are ignored on purpose. Storing a key here would make a
+  // later change able to post. This mode never sends Authorization.
+  return {
+    state: "ready",
+    config: {
+      backend: "oracle-open",
+      baseUrl,
+      openReadOnly: true,
+      patientId: pick(env, "LASTEHR_PATIENT_ID"),
+    },
+  };
+}
+
 export function readSandboxConfig(env: Env): SandboxRead {
   const selected = pick(env, "LASTEHR_BACKEND");
   if (!selected) return { state: "absent" };
+  if (selected === "oracle-open") return readOracleOpenConfig(env);
   if (!isSandboxBackend(selected)) {
     return {
       state: "error",
       message:
-        `Unknown LASTEHR_BACKEND "${selected}". Supported values: epic, oracle, smart.`,
+        `Unknown LASTEHR_BACKEND "${selected}". Supported values: epic, oracle, oracle-open, smart.`,
     };
   }
   if (!experimentalSandboxEnabled(env)) {

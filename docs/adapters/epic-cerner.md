@@ -7,7 +7,27 @@ was stored. Synthetic sandbox patients only. This is not a clinical,
 regulatory, or compliance claim, and it is not a supported production
 configuration.
 
-Both adapters stay off unless:
+The public open sandbox needs no account and no token (next release; not in 0.5.6). npm `latest` is `@lastehr/mcp@0.5.6`, which does not accept `--sandbox`:
+
+```bash
+npx -y @lastehr/mcp init --sandbox oracle-open
+npx -y @lastehr/mcp init --sandbox oracle-open --client cursor
+npx -y @lastehr/mcp init --sandbox oracle-open --client claude-code
+```
+
+That configures `@lastehr/mcp` against
+`https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d`.
+Reads are live synthetic records and send no `Authorization` header.
+Known patients that return data: `Patient/12742400` (Tim Peters) and
+`Patient/12724066` (Nancy Patchtest2). An approved write is staged and
+diffed against what would be sent. It is not posted. `init` writes
+`LASTEHR_BACKEND=oracle-open`, `LASTEHR_MCP_WRITES=proposal`, and
+`LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` into the client env, so the flag does
+not have to be set by hand. `doctor` GETs metadata and does not send a
+write. If the host is down or rate limited, the tool result is one sentence
+and not a stack trace.
+
+The authenticated sandboxes below stay off unless:
 
 ```bash
 export LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1
@@ -82,7 +102,8 @@ https://authorization.cerner.com/tenants/ec2458f2-1e24-41c8-b71b-0e701af7583d/ho
 
 Override both with the env vars below for another tenant. The open sandbox
 (`fhir-open.cerner.com`, no token) stays read-only: approved writes are
-staged and diffed, not posted.
+staged and diffed, not posted. The keyless command (next release; not in
+0.5.6) is `npx -y @lastehr/mcp init --sandbox oracle-open`.
 
 ### 3. Point the process at one sandbox
 

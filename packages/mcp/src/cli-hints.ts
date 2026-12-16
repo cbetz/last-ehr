@@ -26,6 +26,18 @@ export function initNextSteps(): string {
   ].join("\n");
 }
 
+export function oracleOpenNextSteps(): string {
+  return [
+    "Next steps:",
+    'Read: "Search for synthetic sandbox patient Tim Peters and show the chart." Patient/12742400. Also Patient/12724066 (Nancy Patchtest2).',
+    'Write: "Propose a note that says this chart was reviewed."',
+    "The client asks you to approve it. The open sandbox is read-only, so the approved write is staged and not posted.",
+    `Issues, benchmark, and roadmap: ${REPO_URL} (a star helps other people find it).`,
+    `Issues: ${ISSUES_URL}`,
+    "",
+  ].join("\n");
+}
+
 export function doctorNextStep(ok: boolean): string {
   const line = ok ? REPO_LINE : `Report this problem: ${ISSUES_URL}`;
   return `${line}\n`;
@@ -65,9 +77,10 @@ export function writeInitNextSteps(
   env: NodeJS.ProcessEnv,
   stderr: HintStream = process.stderr,
   stdout: { isTTY?: boolean } = process.stdout,
+  hint: "default" | "oracle-open" = "default",
 ): void {
   if (ciDisablesHints(env) || stdout.isTTY !== true) return;
-  writeHint(initNextSteps(), env, stderr);
+  writeHint(hint === "oracle-open" ? oracleOpenNextSteps() : initNextSteps(), env, stderr);
 }
 
 export function writeDoctorNextStep(

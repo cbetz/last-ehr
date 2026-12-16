@@ -9,7 +9,7 @@ vi.mock("./server.js", async (importOriginal) => {
 });
 
 import { runBenchCommand } from "./bench-command.js";
-import { doctorNextStep, initNextSteps } from "./cli-hints.js";
+import { doctorNextStep, initNextSteps, oracleOpenNextSteps } from "./cli-hints.js";
 import { runCli } from "./cli.js";
 import { loadMcpConfig } from "./config.js";
 import { runDoctor } from "./doctor.js";
@@ -310,6 +310,35 @@ describe("CLI terminal pointers", () => {
     expect(io.stderr).not.toHaveBeenCalled();
   });
 
+  it("prints the open-sandbox config and skips the credential guide", async () => {
+    setTty(false);
+    const io = capture();
+    await runCli(["init", "--sandbox", "oracle-open", "--client", "cursor"], EMPTY_ENV);
+    const stdout = io.text(io.stdout);
+    expect(stdout).toBe(renderInit("cursor", "oracle-open"));
+    const config = JSON.parse(stdout).mcpServers.lastehr;
+    expect(config.type).toBe("stdio");
+    expect(config.env).toEqual({
+      LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS: "1",
+      LASTEHR_BACKEND: "oracle-open",
+      LASTEHR_MCP_WRITES: "proposal",
+    });
+    expect(stdout).not.toContain("PRIVATE_KEY");
+    expect(stdout).not.toContain("MEDPLUM_");
+    expect(io.stderr).not.toHaveBeenCalled();
+
+    setTty(true);
+    io.clear();
+    await runCli(["init", "--sandbox", "oracle-open", "--client", "claude-code"], EMPTY_ENV);
+    expect(io.text(io.stdout)).toBe(renderInit("claude-code", "oracle-open"));
+    expect(io.text(io.stdout)).toContain("LASTEHR_BACKEND=oracle-open");
+    expect(io.text(io.stdout)).toContain("LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1");
+    expect(io.text(io.stderr)).toBe(oracleOpenNextSteps());
+    expect(io.text(io.stderr)).not.toContain("openssl");
+    expect(io.text(io.stderr)).toContain("Patient/12742400");
+    expect(io.text(io.stderr)).toContain("staged and not posted");
+  });
+
   it("prints the demo command on stdout and skips the sandbox guide", async () => {
     setTty(false);
     const io = capture();
@@ -401,6 +430,14 @@ describe("CLI terminal pointers", () => {
     await expect(runCli(["init", "--demo", "--backend", "epic"], EMPTY_ENV)).rejects.toThrow(
       /cannot be combined/,
     );
+    await expect(runCli(["init", "--sandbox"], EMPTY_ENV)).rejects.toThrow(/oracle-open/);
+    await expect(runCli(["init", "--sandbox", "epic"], EMPTY_ENV)).rejects.toThrow(/oracle-open/);
+    await expect(runCli(["init", "--sandbox", "oracle-open", "--demo"], EMPTY_ENV)).rejects.toThrow(
+      /cannot be combined/,
+    );
+    await expect(
+      runCli(["init", "--backend", "oracle", "--sandbox", "oracle-open"], EMPTY_ENV),
+    ).rejects.toThrow(/cannot be combined/);
     await expect(runCli(["nope"], EMPTY_ENV)).rejects.toThrow(/Unknown command/);
 
     expect(io.stderr).not.toHaveBeenCalled();
