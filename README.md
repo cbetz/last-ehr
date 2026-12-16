@@ -30,8 +30,6 @@ npx -y @lastehr/mcp init --demo
 
 The buttons install the config `init --demo --client cursor` prints: `FHIR_BACKEND=memory`, `LASTEHR_MCP_WRITES=proposal`, and `npx -y` pinned to the version that ran `init`. No account, token, or Docker. Approved writes vanish when the process exits. The Claude Code line sets the same variables.
 
-Against Oracle Health's public sandbox, no keys: `npx -y @lastehr/mcp init --sandbox oracle-open`
-
 Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
 
 Full setup for a backend you operate: [Start here](#start-here).
@@ -180,7 +178,7 @@ The card shows flowsheet code `8` and LOINC `8867-4` before anything is
 saved. Oracle uses `FHIR_BACKEND=oracle-health`, `LASTEHR_SCOPES`, and an
 oral temperature (`8331-1`) with `LASTEHR_PERFORMER`.
 
-The public open sandbox needs no key: `npx -y @lastehr/mcp init --sandbox oracle-open`. Approved writes there are staged and not posted. The credentialed sandboxes are in the published `@lastehr/mcp` package.
+Those sandboxes are in the published `@lastehr/mcp` package.
 
 ```bash
 npx -y @lastehr/mcp init --backend epic

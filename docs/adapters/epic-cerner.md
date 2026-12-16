@@ -7,7 +7,7 @@ was stored. Synthetic sandbox patients only. This is not a clinical,
 regulatory, or compliance claim, and it is not a supported production
 configuration.
 
-The public open sandbox needs no account and no token:
+The public open sandbox needs no account and no token (next release; not in 0.5.6). npm `latest` is `@lastehr/mcp@0.5.6`, which does not accept `--sandbox`:
 
 ```bash
 npx -y @lastehr/mcp init --sandbox oracle-open
@@ -102,8 +102,8 @@ https://authorization.cerner.com/tenants/ec2458f2-1e24-41c8-b71b-0e701af7583d/ho
 
 Override both with the env vars below for another tenant. The open sandbox
 (`fhir-open.cerner.com`, no token) stays read-only: approved writes are
-staged and diffed, not posted. The keyless command is
-`npx -y @lastehr/mcp init --sandbox oracle-open`.
+staged and diffed, not posted. The keyless command (next release; not in
+0.5.6) is `npx -y @lastehr/mcp init --sandbox oracle-open`.
 
 ### 3. Point the process at one sandbox
 
