@@ -17,8 +17,8 @@ Agents read freely; every write waits for human approval.
 
 ## Try it in 30 seconds
 
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=lastehr&config=eyJ0eXBlIjoic3RkaW8iLCJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBsYXN0ZWhyL21jcEAwLjUuNiJdLCJlbnYiOnsiRkhJUl9CQUNLRU5EIjoibWVtb3J5IiwiTEFTVEVIUl9NQ1BfV1JJVEVTIjoicHJvcG9zYWwifX0%3D)
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522lastehr%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540lastehr%252Fmcp%25400.5.6%2522%255D%252C%2522env%2522%253A%257B%2522FHIR_BACKEND%2522%253A%2522memory%2522%252C%2522LASTEHR_MCP_WRITES%2522%253A%2522proposal%2522%257D%257D)
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=lastehr&config=eyJ0eXBlIjoic3RkaW8iLCJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBsYXN0ZWhyL21jcEAwLjUuNyJdLCJlbnYiOnsiRkhJUl9CQUNLRU5EIjoibWVtb3J5IiwiTEFTVEVIUl9NQ1BfV1JJVEVTIjoicHJvcG9zYWwifX0%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522lastehr%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540lastehr%252Fmcp%25400.5.7%2522%255D%252C%2522env%2522%253A%257B%2522FHIR_BACKEND%2522%253A%2522memory%2522%252C%2522LASTEHR_MCP_WRITES%2522%253A%2522proposal%2522%257D%257D)
 
 ```bash
 claude mcp add lastehr --env FHIR_BACKEND=memory --env LASTEHR_MCP_WRITES=proposal -- npx -y @lastehr/mcp
@@ -28,7 +28,11 @@ claude mcp add lastehr --env FHIR_BACKEND=memory --env LASTEHR_MCP_WRITES=propos
 npx -y @lastehr/mcp init --demo
 ```
 
-The buttons install the config `init --demo --client cursor` prints: `FHIR_BACKEND=memory`, `LASTEHR_MCP_WRITES=proposal`, and `npx -y` pinned to the version that ran `init`. No account, token, or Docker. Approved writes vanish when the process exits. The Claude Code line sets the same variables.
+```bash
+npx -y @lastehr/mcp init --sandbox oracle-open
+```
+
+The buttons install the config `init --demo --client cursor` prints: `FHIR_BACKEND=memory`, `LASTEHR_MCP_WRITES=proposal`, and `npx -y` pinned to the version that ran `init`. No account, token, or Docker. Approved writes vanish when the process exits. The Claude Code line sets the same variables. `init --sandbox oracle-open` points at Oracle Health's public open sandbox with no keys. Reads are live synthetic records. An approved write is staged and diffed locally and is not posted. Synthetic sandbox data only. This is not a clinical or compliance claim.
 
 Last EHR is open source — if it's useful, a star helps: https://github.com/cbetz/last-ehr
 
@@ -178,14 +182,19 @@ The card shows flowsheet code `8` and LOINC `8867-4` before anything is
 saved. Oracle uses `FHIR_BACKEND=oracle-health`, `LASTEHR_SCOPES`, and an
 oral temperature (`8331-1`) with `LASTEHR_PERFORMER`.
 
-Those sandboxes are in the published `@lastehr/mcp` package.
+Those sandboxes are in the published `@lastehr/mcp` package. The public
+open sandbox needs no keys.
 
 ```bash
+npx -y @lastehr/mcp init --sandbox oracle-open
 npx -y @lastehr/mcp init --backend epic
 npx -y @lastehr/mcp init --client claude-code --backend oracle
 npx -y @lastehr/mcp doctor
 ```
 
+`init --sandbox oracle-open` reads Oracle Health's public open sandbox with
+no account or token. Reads are live synthetic records. An approved write is
+staged and diffed locally and is not posted. Synthetic sandbox data only.
 `init --backend epic` or `oracle` prints placeholder env
 (`LASTEHR_BACKEND`, `LASTEHR_CLIENT_ID`, `LASTEHR_PRIVATE_KEY_PATH`,
 `LASTEHR_KEY_ID`, `LASTEHR_JWKS_URL`, and `LASTEHR_ENCOUNTER` or
