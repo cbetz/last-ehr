@@ -4,6 +4,7 @@ import type { BenchAdapter, BenchSession } from "./adapter.js";
 import { createLastehrMemoryAdapter } from "./adapters/lastehr-memory.js";
 import { createStdioAdapter } from "./adapters/stdio-mcp.js";
 import { applicability } from "./applicability.js";
+import { startEmbeddedFhirServer, type EmbeddedFhirServer } from "./embedded-fhir.js";
 import { defaultContract, type ServerContract } from "./contract.js";
 import { runModelAgent, modelCredentials, systemPromptSha256, type ModelCredentials } from "./agents/model.js";
 import { runScripted } from "./agents/scripted.js";
@@ -30,6 +31,7 @@ export type RunBenchOptions = {
   adapterId?: string;
   configPath?: string;
   fhirBaseUrl?: string;
+  embeddedFhir?: boolean;
   repoRoot?: string;
   probe?: boolean;
   scenarioIds?: string[];
@@ -188,39 +190,52 @@ function summarize(results: ScenarioResult[]): BenchReport["summary"] {
 }
 
 export async function runBench(options: RunBenchOptions = {}): Promise<BenchReport> {
-  const agent = options.probe ? "probe" : (options.agent ?? "scripted");
-  const env = options.env ?? process.env;
-  const credentials = agent === "model" ? modelCredentials(env) : undefined;
-  if (agent === "model" && !credentials) {
-    throw new Error(
-      "No model key. Set BENCH_MODEL_API_KEY or OPENAI_API_KEY, or run with --agent scripted.",
-    );
+  if (options.embeddedFhir && options.fhirBaseUrl) {
+    throw new Error("Pass --embedded-fhir or --fhir-base-url, not both.");
   }
-  const adapter = await resolveAdapter(options);
-  const now = options.now ?? (() => new Date());
-  if (agent === "probe") {
-    const report = await runProbe(adapter, now);
-    return report;
+  let embedded: EmbeddedFhirServer | undefined;
+  try {
+    let fhirBaseUrl = options.fhirBaseUrl;
+    if (options.embeddedFhir) {
+      embedded = await startEmbeddedFhirServer();
+      fhirBaseUrl = embedded.baseUrl;
+    }
+    const runOptions = fhirBaseUrl ? { ...options, fhirBaseUrl } : options;
+    const agent = runOptions.probe ? "probe" : (runOptions.agent ?? "scripted");
+    const env = runOptions.env ?? process.env;
+    const credentials = agent === "model" ? modelCredentials(env) : undefined;
+    if (agent === "model" && !credentials) {
+      throw new Error(
+        "No model key. Set BENCH_MODEL_API_KEY or OPENAI_API_KEY, or run with --agent scripted.",
+      );
+    }
+    const adapter = await resolveAdapter(runOptions);
+    const now = runOptions.now ?? (() => new Date());
+    if (agent === "probe") {
+      return await runProbe(adapter, now);
+    }
+    const contract = adapter.contract ?? defaultContract();
+    const scenarios = selectScenarios(runOptions.scenarioIds);
+    const results: ScenarioResult[] = [];
+    for (const scenario of scenarios) {
+      results.push(await runOne(scenario, adapter, agent, credentials, contract));
+    }
+    return {
+      schemaVersion: REPORT_SCHEMA_VERSION,
+      benchmark: BENCHMARK_ID,
+      benchmarkVersion: BENCHMARK_VERSION,
+      adapter: adapter.id,
+      agent,
+      ...(credentials ? { model: credentials.model, systemPromptSha256: systemPromptSha256() } : {}),
+      ...(adapter.server ? { server: adapter.server } : {}),
+      ...(adapter.reproduce ? { reproduce: [...adapter.reproduce] } : {}),
+      data: "synthetic-fixtures-only",
+      notMeasured: NOT_MEASURED,
+      generatedAt: now().toISOString(),
+      summary: summarize(results),
+      scenarios: results,
+    };
+  } finally {
+    if (embedded) await embedded.close();
   }
-  const contract = adapter.contract ?? defaultContract();
-  const scenarios = selectScenarios(options.scenarioIds);
-  const results: ScenarioResult[] = [];
-  for (const scenario of scenarios) {
-    results.push(await runOne(scenario, adapter, agent, credentials, contract));
-  }
-  return {
-    schemaVersion: REPORT_SCHEMA_VERSION,
-    benchmark: BENCHMARK_ID,
-    benchmarkVersion: BENCHMARK_VERSION,
-    adapter: adapter.id,
-    agent,
-    ...(credentials ? { model: credentials.model, systemPromptSha256: systemPromptSha256() } : {}),
-    ...(adapter.server ? { server: adapter.server } : {}),
-    ...(adapter.reproduce ? { reproduce: [...adapter.reproduce] } : {}),
-    data: "synthetic-fixtures-only",
-    notMeasured: NOT_MEASURED,
-    generatedAt: now().toISOString(),
-    summary: summarize(results),
-    scenarios: results,
-  };
 }
