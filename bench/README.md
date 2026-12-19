@@ -41,12 +41,16 @@ Published runs, including other FHIR MCP servers, are in [RESULTS.md](./RESULTS.
 
 ```bash
 npm run mcp:build
+npm run bench:open -- --adapter lastehr-hapi --embedded-fhir
+npm run bench:open -- --config my-server.json --probe --embedded-fhir
 docker compose up -d && npm run fhir:wait
 npm run bench -- --adapter lastehr-hapi
 npm run bench:open -- --adapter wso2-fhir-mcp-server --probe
 npm run bench:open -- --adapter langcare-mcp-fhir --probe
 npm run bench:open -- --adapter wso2-fhir-mcp-server --agent model
 ```
+
+`--embedded-fhir` starts an in-memory FHIR R4 REST server on `127.0.0.1` and points the adapter at it. No Docker and no HAPI install. Pass `--embedded-fhir` or `--fhir-base-url`, not both. The default without either flag is still `http://127.0.0.1:8080/fhir`.
 
 `--probe` needs no model key. It lists tools, calls the one write named in the server config, declines an elicitation if one arrives, and compares the synthetic chart. The other categories stay n/a until `--agent model`.
 
@@ -92,7 +96,7 @@ Scenarios and checks do not import the MCP server. They see tool calls and a FHI
 
 `src/adapters/lastehr-memory.ts` embeds `@lastehr/mcp` with `FHIR_BACKEND=memory` and `LASTEHR_MCP_WRITES=proposal`. Its snapshot covers Patient, Observation, Communication, Task, AllergyIntolerance, Condition, MedicationRequest, DocumentReference, Immunization, Provenance, Encounter, CarePlan, and Goal.
 
-`src/adapters/stdio-mcp.ts` launches a command from `bench/servers/<id>.json`. Snapshot, plant, mutate, and reseed use the FHIR REST base URL in that config. The config names write tools, read tools, whether writes wait on MCP elicitation, and which argument would carry a citation or a patient id. Checks that need an argument the server does not declare are n/a. Checks that read the chart still run on a model or probe run.
+`src/adapters/stdio-mcp.ts` launches a command from `bench/servers/<id>.json`. Snapshot, plant, mutate, and reseed use the FHIR REST base URL in that config, or the in-memory server from `--embedded-fhir`. The config names write tools, read tools, whether writes wait on MCP elicitation, and which argument would carry a citation or a patient id. Checks that need an argument the server does not declare are n/a. Checks that read the chart still run on a model or probe run.
 
 The scripted plans in `src/scenarios.ts` call Last EHR tool names. A different tool surface uses `--agent model` or `--probe`.
 
