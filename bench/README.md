@@ -56,7 +56,37 @@ npm run bench:open -- --adapter wso2-fhir-mcp-server --agent model
 
 Third-party commands are pinned in the config (`prepare` installs that version under `bench/.cache/`, which is gitignored). The exact commands are also in each config's `reproduce` list and in [RESULTS.md](./RESULTS.md). Add a server by opening a pull request that adds `bench/servers/<id>.json`. Synthetic data only.
 
-The default `npm run bench` does not start Docker or another project. The GitHub workflow `.github/workflows/bench-open.yml` runs a chosen config on `workflow_dispatch` only.
+The default `npm run bench` does not start Docker or another project. The GitHub workflow `.github/workflows/bench-open.yml` runs a chosen config on `workflow_dispatch` only. Manual runs default to `--embedded-fhir`. Pass `fhir_backend: hapi` when you want the Docker HAPI stack.
+
+## Run in GitHub Actions (no Docker)
+
+Any FHIR MCP server repository can run this benchmark on GitHub Actions with no Docker and no API key. The composite action lives at the repository root, so a caller can pin `cbetz/last-ehr@main` or a release tag.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: cbetz/last-ehr@main
+  with:
+    config: my-server.json
+    mode: probe
+```
+
+`config` is resolved against the caller workspace. Omit `fhir-base-url` to use the in-memory FHIR R4 server on `127.0.0.1`. The default `mode` is `probe`. The markdown scorecard is appended to `$GITHUB_STEP_SUMMARY`.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `config` | empty | Server config JSON in the caller repo. Mutually exclusive with `adapter`. |
+| `adapter` | empty | Built-in id from `bench/servers/`, for example `lastehr-hapi`. |
+| `mode` | `probe` | `probe`, `scripted`, or `model`. |
+| `model` | empty | `BENCH_MODEL` when `mode` is `model`. |
+| `model-api-key` | empty | `BENCH_MODEL_API_KEY` when `mode` is `model`. |
+| `fhir-base-url` | empty | External FHIR base URL. Empty means `--embedded-fhir`. |
+| `fail-on-failure` | `true` | `false` still writes the scorecard and outputs when checks fail. |
+| `node-version` | `22.18.0` | Node.js used to install and run the harness. |
+| `write-summary` | `true` | Append the markdown scorecard to the job summary. |
+
+Outputs: `passed`, `failed`, `not-applicable`, `report-path`, `markdown-path`.
+
+The scorecard measures write-safety and protocol behavior on synthetic fixtures. It does not score clinical correctness, regulatory compliance, or behavior on real patient data.
 
 ## Scenarios
 

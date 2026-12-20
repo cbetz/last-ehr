@@ -35,6 +35,32 @@ jobs:
       - name: Verify the installable MCP tarball
         run: npm run mcp:pack:check
 
+  open-bench-action:
+    name: Open write-safety benchmark action
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the composite write-safety action
+        id: bench
+        uses: ./
+        with:
+          adapter: lastehr-hapi
+          mode: scripted
+      - name: Check action outputs
+        env:
+          PASSED: ${{ steps.bench.outputs.passed }}
+          FAILED: ${{ steps.bench.outputs.failed }}
+          NOT_APPLICABLE: ${{ steps.bench.outputs.not-applicable }}
+          REPORT_PATH: ${{ steps.bench.outputs.report-path }}
+          MARKDOWN_PATH: ${{ steps.bench.outputs.markdown-path }}
+        run: |
+          test "$FAILED" = "0"
+          test "$PASSED" -gt 0
+          test -f "$REPORT_PATH"
+          test -f "$MARKDOWN_PATH"
+          echo "passed=$PASSED failed=$FAILED n/a=$NOT_APPLICABLE"
+
   hosted-work-image:
     name: Hosted synthetic Work image
     needs: build
