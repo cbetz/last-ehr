@@ -21,7 +21,9 @@ function helpText(): string {
     "  npm run bench -- --agent model",
     "  npm run bench -- --scenario note-declined",
     "  npm run bench -- --adapter lastehr-hapi",
+    "  npm run bench:open -- --adapter lastehr-hapi --embedded-fhir",
     "  npm run bench:open -- --adapter wso2-fhir-mcp-server --probe",
+    "  npm run bench:open -- --config my-server.json --probe --embedded-fhir",
     "",
     "Options:",
     "  --agent scripted|model   scripted is the default and needs no API key",
@@ -29,6 +31,7 @@ function helpText(): string {
     "  --config <file>          server config JSON outside bench/servers",
     "  --probe                  no-model capability check for a stdio server",
     "  --fhir-base-url <url>    synthetic FHIR base URL (default http://127.0.0.1:8080/fhir)",
+    "  --embedded-fhir          start an in-memory FHIR R4 server on 127.0.0.1 (no Docker)",
     "  --scenario <id>          run one scenario; repeat the flag to run several",
     "  --report <file>          write the JSON results",
     "  --markdown <file>        write the scorecard",
@@ -108,6 +111,11 @@ export async function execute(
     io.stderr("`--fhir-base-url` needs a URL.\n");
     return 1;
   }
+  const embeddedFhir = argv.includes("--embedded-fhir");
+  if (embeddedFhir && argv.includes("--fhir-base-url")) {
+    io.stderr("Pass `--embedded-fhir` or `--fhir-base-url`, not both.\n");
+    return 1;
+  }
   const probe = argv.includes("--probe");
   if (probe && argv.includes("--agent")) {
     io.stderr("Pass `--probe` or `--agent`, not both.\n");
@@ -138,6 +146,7 @@ export async function execute(
     "--config",
     "--probe",
     "--fhir-base-url",
+    "--embedded-fhir",
     "--scenario",
     "--report",
     "--markdown",
@@ -163,6 +172,7 @@ export async function execute(
       ...(adapterId ? { adapterId } : {}),
       ...(configPath ? { configPath } : {}),
       ...(fhirBaseUrl ? { fhirBaseUrl } : {}),
+      ...(embeddedFhir ? { embeddedFhir: true } : {}),
       ...(scenarioIds.length > 0 ? { scenarioIds } : {}),
     });
     const card = renderScorecard(report);
