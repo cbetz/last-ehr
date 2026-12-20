@@ -32,6 +32,7 @@ function helpText(): string {
     "  --probe                  no-model capability check for a stdio server",
     "  --fhir-base-url <url>    synthetic FHIR base URL (default http://127.0.0.1:8080/fhir)",
     "  --embedded-fhir          start an in-memory FHIR R4 server on 127.0.0.1 (no Docker)",
+    "  --repo-root <dir>        cwd for a cwd:repo server config (default: this checkout)",
     "  --scenario <id>          run one scenario; repeat the flag to run several",
     "  --report <file>          write the JSON results",
     "  --markdown <file>        write the scorecard",
@@ -116,6 +117,11 @@ export async function execute(
     io.stderr("Pass `--embedded-fhir` or `--fhir-base-url`, not both.\n");
     return 1;
   }
+  const repoRoot = flagValue(argv, "--repo-root");
+  if (argv.includes("--repo-root") && !repoRoot) {
+    io.stderr("`--repo-root` needs a directory.\n");
+    return 1;
+  }
   const probe = argv.includes("--probe");
   if (probe && argv.includes("--agent")) {
     io.stderr("Pass `--probe` or `--agent`, not both.\n");
@@ -147,6 +153,7 @@ export async function execute(
     "--probe",
     "--fhir-base-url",
     "--embedded-fhir",
+    "--repo-root",
     "--scenario",
     "--report",
     "--markdown",
@@ -173,6 +180,7 @@ export async function execute(
       ...(configPath ? { configPath } : {}),
       ...(fhirBaseUrl ? { fhirBaseUrl } : {}),
       ...(embeddedFhir ? { embeddedFhir: true } : {}),
+      ...(repoRoot ? { repoRoot } : {}),
       ...(scenarioIds.length > 0 ? { scenarioIds } : {}),
     });
     const card = renderScorecard(report);

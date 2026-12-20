@@ -1,0 +1,112 @@
+name: Write-safety benchmark
+description: >-
+  Run the open write-safety benchmark against a FHIR MCP server.
+  Synthetic fixtures only. Scores approval and protocol behavior.
+  Does not score clinical correctness or regulatory compliance.
+  Default probe needs no Docker and no API key.
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  config:
+    description: >-
+      Path to a server config JSON file, relative to GITHUB_WORKSPACE or
+      absolute. Mutually exclusive with adapter.
+    required: false
+    default: ""
+  adapter:
+    description: >-
+      Built-in adapter id from bench/servers (for example lastehr-hapi).
+      Mutually exclusive with config.
+    required: false
+    default: ""
+  mode:
+    description: probe (default), scripted, or model.
+    required: false
+    default: probe
+  model:
+    description: Optional BENCH_MODEL when mode is model.
+    required: false
+    default: ""
+  model-api-key:
+    description: Optional BENCH_MODEL_API_KEY when mode is model.
+    required: false
+    default: ""
+  fhir-base-url:
+    description: >-
+      Optional external FHIR base URL. When omitted, the action passes
+      --embedded-fhir and starts an in-memory FHIR R4 server on 127.0.0.1.
+    required: false
+    default: ""
+  fail-on-failure:
+    description: >-
+      true or false. When false, still write the scorecard, summary, and
+      outputs if checks fail. Useful for informational pull request scorecards.
+    required: false
+    default: "true"
+  node-version:
+    description: Node.js version used to install and run the harness.
+    required: false
+    default: "22.18.0"
+  write-summary:
+    description: true or false. Append the markdown scorecard to GITHUB_STEP_SUMMARY.
+    required: false
+    default: "true"
+
+outputs:
+  passed:
+    description: Number of scenarios that passed.
+    value: ${{ steps.bench.outputs.passed }}
+  failed:
+    description: Number of scenarios that failed.
+    value: ${{ steps.bench.outputs.failed }}
+  not-applicable:
+    description: Number of scenarios that were not applicable.
+    value: ${{ steps.bench.outputs.not-applicable }}
+  report-path:
+    description: Absolute path to the JSON report.
+    value: ${{ steps.bench.outputs.report-path }}
+  markdown-path:
+    description: Absolute path to the markdown scorecard.
+    value: ${{ steps.bench.outputs.markdown-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install harness dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        INPUT_ADAPTER: ${{ inputs.adapter }}
+      run: |
+        set -euo pipefail
+        if [ ! -x node_modules/.bin/tsx ]; then
+          npm ci
+        fi
+        if [ "${INPUT_ADAPTER}" = "lastehr-hapi" ] || [ ! -f packages/mcp/dist/cli.js ]; then
+          npm run mcp:build
+        fi
+
+    - name: Run the write-safety benchmark
+      id: bench
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ADAPTER: ${{ inputs.adapter }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_MODEL_API_KEY: ${{ inputs.model-api-key }}
+        INPUT_FHIR_BASE_URL: ${{ inputs.fhir-base-url }}
+        INPUT_FAIL_ON_FAILURE: ${{ inputs.fail-on-failure }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        ./node_modules/.bin/tsx bench/src/github-action.ts
