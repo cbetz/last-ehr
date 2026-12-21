@@ -45,6 +45,31 @@ describe("embedded FHIR R4 server", () => {
     expect(capability.resourceType).toBe("CapabilityStatement");
     expect(capability.fhirVersion).toBe("4.0.1");
     expect(capability.status).toBe("active");
+    const rest = Array.isArray(capability.rest) ? capability.rest : [];
+    const serverRest = rest[0] as { resource?: Array<Record<string, unknown>> } | undefined;
+    const resources = Array.isArray(serverRest?.resource) ? serverRest.resource : [];
+    const communicationMeta = resources.find((entry) => entry.type === "Communication");
+    const patientMeta = resources.find((entry) => entry.type === "Patient");
+    const observationMeta = resources.find((entry) => entry.type === "Observation");
+    const carePlanMeta = resources.find((entry) => entry.type === "CarePlan");
+    const interactionCodes = (entry: Record<string, unknown> | undefined) =>
+      Array.isArray(entry?.interaction)
+        ? entry.interaction.flatMap((item) =>
+            item && typeof item === "object" && "code" in item && typeof item.code === "string" ? [item.code] : [],
+          )
+        : [];
+    const searchNames = (entry: Record<string, unknown> | undefined) =>
+      Array.isArray(entry?.searchParam)
+        ? entry.searchParam.flatMap((item) =>
+            item && typeof item === "object" && "name" in item && typeof item.name === "string" ? [item.name] : [],
+          )
+        : [];
+    expect(interactionCodes(communicationMeta)).toEqual(["read", "search-type", "create", "update", "delete"]);
+    expect(interactionCodes(communicationMeta)).not.toContain("patch");
+    expect(searchNames(communicationMeta)).toEqual(expect.arrayContaining(["patient", "subject", "_id", "_count"]));
+    expect(searchNames(patientMeta)).toEqual(expect.arrayContaining(["identifier", "name", "family", "given"]));
+    expect(searchNames(observationMeta)).toEqual(expect.arrayContaining(["patient", "code", "category"]));
+    expect(searchNames(carePlanMeta)).toEqual(expect.arrayContaining(["patient", "subject", "category"]));
 
     const created = await fetch(`${fhir.baseUrl}/Patient`, {
       method: "POST",

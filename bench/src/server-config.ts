@@ -14,6 +14,7 @@ import type { ServerContract } from "./contract.js";
 
 export type ServerPrepare =
   | { kind: "pip"; package: string; bin: string }
+  | { kind: "npm"; package: string; bin: string }
   | { kind: "git"; repository: string; commit: string; build: string[]; bin: string };
 
 export type ServerConfig = {
@@ -110,6 +111,12 @@ function prepareOf(value: unknown): ServerPrepare | undefined {
     }
     return { kind: "pip", package: value.package, bin: value.bin };
   }
+  if (value.kind === "npm") {
+    if (typeof value.package !== "string" || typeof value.bin !== "string") {
+      throw new Error("prepare npm needs package and bin");
+    }
+    return { kind: "npm", package: value.package, bin: value.bin };
+  }
   if (value.kind === "git") {
     if (typeof value.repository !== "string" || typeof value.commit !== "string" || typeof value.bin !== "string") {
       throw new Error("prepare git needs repository, commit, and bin");
@@ -122,7 +129,7 @@ function prepareOf(value: unknown): ServerPrepare | undefined {
       bin: value.bin,
     };
   }
-  throw new Error('prepare.kind must be "pip" or "git"');
+  throw new Error('prepare.kind must be "pip", "npm", or "git"');
 }
 
 function probeOf(value: unknown): ServerConfig["probe"] {

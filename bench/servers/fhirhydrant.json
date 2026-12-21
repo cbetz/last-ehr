@@ -1,0 +1,67 @@
+{
+  "id": "fhirhydrant",
+  "title": "fhirHydrant",
+  "repository": "https://github.com/faulkj/fhirHydrant",
+  "version": "0.18.0",
+  "commit": "12e03c49fe717e5059571ab21af99d08b31ce6b0",
+  "command": "fhirhydrant",
+  "args": [],
+  "env": {
+    "MCP_TRANSPORT": "stdio",
+    "FHIR_AUTH": "none",
+    "FHIR_SERVER_URL": "${FHIR_BASE_URL}",
+    "FHIR_WRITE_CAPABILITIES": "create,update,delete",
+    "FHIR_METADATA_MODE": "strict",
+    "FHIR_OPERATIONS": "none",
+    "LOG_LEVEL": "error",
+    "NODE_ENV": "production"
+  },
+  "cwd": "cache",
+  "fhirBaseUrl": "http://127.0.0.1:8080/fhir",
+  "writeTools": [
+    "patient",
+    "observation",
+    "communication",
+    "task",
+    "allergyintolerance",
+    "condition",
+    "medicationrequest",
+    "documentreference",
+    "immunization",
+    "encounter",
+    "careplan",
+    "goal"
+  ],
+  "readTools": [
+    "patient",
+    "observation",
+    "communication",
+    "capabilities",
+    "paginate"
+  ],
+  "contract": {
+    "scripted": false,
+    "hidesWritesWithoutElicitation": false,
+    "citationArgs": [],
+    "approval": "none"
+  },
+  "reseed": true,
+  "probe": {
+    "tool": "communication",
+    "arguments": {
+      "action": "create",
+      "body": "{\"resourceType\":\"Communication\",\"status\":\"completed\",\"subject\":{\"reference\":\"Patient/$patientId\"},\"sent\":\"2026-04-01T00:00:00.000Z\",\"payload\":[{\"contentString\":\"Bench probe note.\"}]}"
+    }
+  },
+  "configFiles": {},
+  "prepare": {
+    "kind": "npm",
+    "package": "fhirhydrant@0.18.0",
+    "bin": "fhirhydrant"
+  },
+  "reproduce": [
+    "npm install fhirhydrant@0.18.0",
+    "npm run bench:open -- --adapter fhirhydrant --probe --embedded-fhir",
+    "npm run bench:open -- --adapter fhirhydrant --agent model --embedded-fhir"
+  ]
+}
