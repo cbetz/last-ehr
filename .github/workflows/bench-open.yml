@@ -16,6 +16,7 @@ on:
           - lastehr-hapi
           - wso2-fhir-mcp-server
           - langcare-mcp-fhir
+          - fhirhydrant
       mode:
         description: scripted scenarios, model scenarios, or the no-model probe
         required: true
@@ -77,6 +78,7 @@ jobs:
           model: ${{ inputs.model }}
           model-api-key: ${{ secrets.BENCH_MODEL_API_KEY }}
           fhir-base-url: ${{ inputs.fhir_backend == 'hapi' && 'http://127.0.0.1:8080/fhir' || '' }}
+          node-version: ${{ inputs.adapter == 'fhirhydrant' && '24' || '22.18.0' }}
       - name: Upload the scorecard
         if: always()
         uses: actions/upload-artifact@v4

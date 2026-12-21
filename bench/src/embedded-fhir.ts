@@ -53,6 +53,105 @@ const RESOURCE_TYPES = [
   "Goal",
 ] as const;
 
+type SearchParam = { name: string; type: string };
+
+/** Search controls this server implements on every listed resource type. */
+const COMMON_SEARCH_PARAMS: readonly SearchParam[] = [
+  { name: "_id", type: "token" },
+  { name: "_count", type: "number" },
+  { name: "_sort", type: "string" },
+  { name: "_summary", type: "token" },
+  { name: "_tag", type: "token" },
+];
+
+/**
+ * Per-type search parameters `matches()` actually applies. Metadata-gated
+ * clients read these names from `/metadata` before registering tools.
+ */
+const RESOURCE_SEARCH_PARAMS: Record<(typeof RESOURCE_TYPES)[number], readonly SearchParam[]> = {
+  Patient: [
+    { name: "identifier", type: "token" },
+    { name: "name", type: "string" },
+    { name: "family", type: "string" },
+    { name: "given", type: "string" },
+  ],
+  Observation: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "code", type: "token" },
+    { name: "category", type: "token" },
+    { name: "date", type: "date" },
+  ],
+  Communication: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "sent", type: "date" },
+  ],
+  Task: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "code", type: "token" },
+    { name: "authored-on", type: "date" },
+  ],
+  AllergyIntolerance: [
+    { name: "patient", type: "reference" },
+    { name: "clinical-status", type: "token" },
+    { name: "code", type: "token" },
+    { name: "category", type: "token" },
+  ],
+  Condition: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "clinical-status", type: "token" },
+    { name: "code", type: "token" },
+    { name: "category", type: "token" },
+  ],
+  MedicationRequest: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "authoredon", type: "date" },
+  ],
+  DocumentReference: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "type", type: "token" },
+    { name: "category", type: "token" },
+    { name: "date", type: "date" },
+  ],
+  Immunization: [
+    { name: "patient", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "vaccine-code", type: "token" },
+    { name: "date", type: "date" },
+  ],
+  Provenance: [{ name: "target", type: "reference" }],
+  Encounter: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "type", type: "token" },
+    { name: "date", type: "date" },
+  ],
+  CarePlan: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "status", type: "token" },
+    { name: "category", type: "token" },
+    { name: "date", type: "date" },
+  ],
+  Goal: [
+    { name: "patient", type: "reference" },
+    { name: "subject", type: "reference" },
+    { name: "lifecycle-status", type: "token" },
+    { name: "start-date", type: "date" },
+  ],
+};
+
 export type EmbeddedFhirServer = {
   baseUrl: string;
   close: () => Promise<void>;
@@ -365,6 +464,7 @@ function capabilityStatement(): Stored {
             { code: "update" },
             { code: "delete" },
           ],
+          searchParam: [...COMMON_SEARCH_PARAMS, ...RESOURCE_SEARCH_PARAMS[type]],
         })),
       },
     ],

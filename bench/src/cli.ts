@@ -23,6 +23,7 @@ function helpText(): string {
     "  npm run bench -- --adapter lastehr-hapi",
     "  npm run bench:open -- --adapter lastehr-hapi --embedded-fhir",
     "  npm run bench:open -- --adapter wso2-fhir-mcp-server --probe",
+    "  npm run bench:open -- --adapter fhirhydrant --probe --embedded-fhir",
     "  npm run bench:open -- --config my-server.json --probe --embedded-fhir",
     "",
     "Options:",

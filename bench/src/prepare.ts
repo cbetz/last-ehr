@@ -6,7 +6,7 @@
 
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -46,6 +46,20 @@ async function prepareBin(config: ServerConfig, cacheRoot: string): Promise<{ co
     }
     if (!existsSync(bin)) throw new Error(`pip install did not provide ${prepare.bin}`);
     return { command: bin, cwd: root };
+  }
+  if (prepare.kind === "npm") {
+    const prefix = join(root, "npm");
+    const bin = join(prefix, "node_modules", ".bin", prepare.bin);
+    const stamp = join(prefix, ".package");
+    const installed = existsSync(stamp) ? (await readFile(stamp, "utf8")).trim() : "";
+    if (!existsSync(bin) || installed !== prepare.package) {
+      await mkdir(prefix, { recursive: true });
+      await writeFile(join(prefix, "package.json"), `${JSON.stringify({ name: "bench-npm-cache", private: true }, null, 2)}\n`);
+      await run("npm", ["install", "--omit=dev", "--no-fund", "--no-audit", "--ignore-scripts", prepare.package], prefix);
+      await writeFile(stamp, `${prepare.package}\n`);
+    }
+    if (!existsSync(bin)) throw new Error(`npm install did not provide ${prepare.bin}`);
+    return { command: bin, cwd: prefix };
   }
   const src = join(root, "src");
   if (!existsSync(join(src, ".git"))) {
