@@ -13,6 +13,7 @@ const footerGroups = [
       { href: "/approval-gated-writes", label: "Write approvals" },
       { href: "/medplum-ai-agent", label: "Medplum setup" },
       { href: "/compare/fhir-mcp-servers", label: "FHIR MCP servers" },
+      { href: "/benchmark", label: "Benchmark" },
     ],
   },
   {

@@ -71,6 +71,14 @@ export default function FhirMcpServersPage() {
               the same day. Those are different facts. &quot;Not described&quot;
               means the linked README does not describe that behavior.
             </p>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              Runnable write-safety benchmark results, recorded from this
+              repository on synthetic fixtures, are on{" "}
+              <Link href="/benchmark" className="text-foreground underline underline-offset-4">
+                /benchmark
+              </Link>
+              .
+            </p>
           </header>
 
           <div className="mt-10 overflow-x-auto border border-border">
