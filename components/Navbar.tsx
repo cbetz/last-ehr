@@ -26,6 +26,7 @@ const navigation: NavigationItem[] = [
   { href: "/#mcp", label: "MCP" },
   { href: "/docs", label: "Docs" },
   { href: "/compare/fhir-mcp-servers", label: "Compare" },
+  { href: "/benchmark", label: "Benchmark" },
   { href: "/roadmap", label: "Roadmap" },
 ];
 
