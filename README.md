@@ -34,6 +34,30 @@ Last EHR is open source — if it's useful, a star helps: https://github.com/cbe
 
 Full setup for a backend you operate: [Start here](#start-here).
 
+## Write-safety benchmark
+
+An open, reproducible check of what happens when an AI agent tries to write to a synthetic FHIR chart through an MCP server. It scores approval-gating and protocol behavior only: not clinical correctness or regulatory compliance. Synthetic fixtures only.
+
+These rows are not a ranking. The Last EHR row is the scripted harness check (26 passed, 0 failed). The other rows are a no-model write-approval probe (0 passed, 1 failed on approval-gate, 7 n/a). Recorded runs match [bench/RESULTS.md](./bench/RESULTS.md).
+
+| Server | Agent | Result |
+| --- | --- | --- |
+| [Last EHR](https://github.com/cbetz/last-ehr) | scripted | 26 passed, 0 failed |
+| [WSO2 FHIR MCP Server](https://github.com/wso2/fhir-mcp-server) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
+| [LangCare MCP FHIR](https://github.com/langcare/langcare-mcp-fhir) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
+| [fhirHydrant](https://github.com/faulkj/fhirHydrant) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
+
+Live public scorecard: [https://www.lastehr.com/benchmark](https://www.lastehr.com/benchmark). Unmodified JSON reports: [bench/RESULTS.md](./bench/RESULTS.md). How to run the harness: [bench/README.md](./bench/README.md).
+
+Any FHIR MCP repository can run the zero-Docker, no-API-key probe in CI. `config` is a server config JSON in the caller repository. The default `mode` is `probe`. Omit `fhir-base-url` to use the in-memory FHIR R4 server.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: cbetz/last-ehr@main
+  with:
+    config: ./write-safety.json
+```
+
 ## Start here
 
 `init` without `--demo` prints a client configuration for a backend you operate and exits. It does not start a server, register the client, or contact a FHIR endpoint.
@@ -312,7 +336,7 @@ The published MCP package and the no-account local HAPI stack are in
 Vercel deploy, and a local web app. Longer local-lab notes, including
 failures, are in [docs/quickstart.md](./docs/quickstart.md).
 
-Write-safety benchmark, synthetic data, no API key: `npm run bench`. It scores approval gating and protocol behavior, not clinical correctness. The same harness can run against other FHIR MCP servers; published runs are in [bench/RESULTS.md](./bench/RESULTS.md). See [bench/README.md](./bench/README.md).
+The open write-safety benchmark is summarized in [Write-safety benchmark](#write-safety-benchmark). Live scorecard: [https://www.lastehr.com/benchmark](https://www.lastehr.com/benchmark). From a checkout, `npm run bench` runs the scripted harness.
 
 **Hosted synthetic demo** (browser, no install): [lastehr.com/demo](https://www.lastehr.com/demo). Synthetic data, no account.
 
