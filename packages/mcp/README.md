@@ -6,6 +6,8 @@ Open-source MCP server for FHIR charts. Read tools are on by default; every writ
 
 **[Star this project on GitHub](https://github.com/cbetz/last-ehr)** — the source, issues, and the recording above.
 
+The open write-safety benchmark scores approval-gating and protocol behavior on synthetic fixtures: [https://www.lastehr.com/benchmark](https://www.lastehr.com/benchmark). Harness, recorded reports, and the reusable GitHub Action live in [the Last EHR repository](https://github.com/cbetz/last-ehr).
+
 FHIR chart tools for MCP clients. `init --demo` runs synthetic seed patients
 in-process (`FHIR_BACKEND=memory`): no Medplum account, token, or Docker, and
 approved writes vanish when the process exits. The same package also talks to
