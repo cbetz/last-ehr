@@ -51,6 +51,7 @@ export const BENCHMARK_REPORT_FILES = [
   "wso2-fhir-mcp-server-probe-2026-11-20.json",
   "langcare-mcp-fhir-probe-2026-11-20.json",
   "fhirhydrant-probe-2026-12-21.json",
+  "fhir-dsl-mcp-probe-2026-12-24.json",
 ] as const;
 
 export type BenchmarkReportFile = (typeof BENCHMARK_REPORT_FILES)[number];
@@ -80,6 +81,10 @@ export const BENCHMARK_PROBE_NOTES = [
     server: "fhirHydrant",
     text: "fhirHydrant communication with action=create changed the chart. The server did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were patient, observation, communication, task, allergyintolerance, condition, medicationrequest, documentreference, immunization, encounter, careplan, and goal. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
   },
+  {
+    server: "fhir-dsl MCP",
+    text: "fhir-dsl MCP fhir.create of a synthetic Communication with confirm: true changed the chart. The server was started with confirmWrites: true, which rejects a write unless the tool call includes confirm: true. The probe passed confirm: true in the tool arguments. The server did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were fhir.create and fhir.update. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
+  },
 ] as const;
 
 export const BENCHMARK_PROBE_NA_NOTE =
@@ -97,6 +102,8 @@ const PIN_LABELS: Record<BenchmarkReportFile, string> = {
     "npm @langcare/langcare-mcp-fhir 2.5.0, commit 430598bb5a76619ef55fa34fb1fd90c65f3d4783",
   "fhirhydrant-probe-2026-12-21.json":
     "npm fhirhydrant 0.18.0, tag v0.18.0, commit 12e03c49fe717e5059571ab21af99d08b31ce6b0",
+  "fhir-dsl-mcp-probe-2026-12-24.json":
+    "npm @fhir-dsl/mcp 1.3.0, tag v1.3.0, commit 622fc3db74f315b700caf078453284dfa05b2e4f",
 };
 
 export interface CategoryTally {

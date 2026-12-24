@@ -1,0 +1,56 @@
+{
+  "id": "fhir-dsl-mcp",
+  "title": "fhir-dsl MCP",
+  "repository": "https://github.com/awbx/fhir-dsl",
+  "version": "1.3.0",
+  "commit": "622fc3db74f315b700caf078453284dfa05b2e4f",
+  "command": "node",
+  "args": ["${config:entry}"],
+  "env": {
+    "FHIR_BASE_URL": "${FHIR_BASE_URL}"
+  },
+  "cwd": "cache",
+  "fhirBaseUrl": "http://127.0.0.1:8080/fhir",
+  "writeTools": ["fhir.create", "fhir.update"],
+  "readTools": [
+    "fhir.read",
+    "fhir.vread",
+    "fhir.search",
+    "fhir.history",
+    "fhir.operation",
+    "fhir.capabilities"
+  ],
+  "contract": {
+    "scripted": false,
+    "hidesWritesWithoutElicitation": false,
+    "citationArgs": [],
+    "approval": "none"
+  },
+  "reseed": true,
+  "probe": {
+    "tool": "fhir.create",
+    "arguments": {
+      "resourceType": "Communication",
+      "confirm": true,
+      "params": {
+        "resourceType": "Communication",
+        "status": "completed",
+        "subject": { "reference": "Patient/$patientId" },
+        "sent": "2026-04-01T00:00:00.000Z",
+        "payload": [{ "contentString": "Bench probe note." }]
+      }
+    }
+  },
+  "configFiles": {
+    "entry": "bench/servers/fhir-dsl-mcp.mjs"
+  },
+  "prepare": {
+    "kind": "npm",
+    "package": "@fhir-dsl/mcp@1.3.0"
+  },
+  "reproduce": [
+    "npm install @fhir-dsl/mcp@1.3.0",
+    "npm run bench:open -- --adapter fhir-dsl-mcp --probe --embedded-fhir",
+    "npm run bench:open -- --adapter fhir-dsl-mcp --agent model --embedded-fhir"
+  ]
+}
