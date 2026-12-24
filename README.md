@@ -46,6 +46,7 @@ These rows are not a ranking. The Last EHR row is the scripted harness check (26
 | [WSO2 FHIR MCP Server](https://github.com/wso2/fhir-mcp-server) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
 | [LangCare MCP FHIR](https://github.com/langcare/langcare-mcp-fhir) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
 | [fhirHydrant](https://github.com/faulkj/fhirHydrant) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
+| [fhir-dsl MCP](https://github.com/awbx/fhir-dsl) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
 
 Live public scorecard: [https://www.lastehr.com/benchmark](https://www.lastehr.com/benchmark). Unmodified JSON reports: [bench/RESULTS.md](./bench/RESULTS.md). How to run the harness: [bench/README.md](./bench/README.md).
 

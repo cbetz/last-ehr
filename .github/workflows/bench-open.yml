@@ -17,6 +17,7 @@ on:
           - wso2-fhir-mcp-server
           - langcare-mcp-fhir
           - fhirhydrant
+          - fhir-dsl-mcp
       mode:
         description: scripted scenarios, model scenarios, or the no-model probe
         required: true

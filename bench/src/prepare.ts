@@ -49,17 +49,23 @@ async function prepareBin(config: ServerConfig, cacheRoot: string): Promise<{ co
   }
   if (prepare.kind === "npm") {
     const prefix = join(root, "npm");
-    const bin = join(prefix, "node_modules", ".bin", prepare.bin);
+    const modules = join(prefix, "node_modules");
+    const bin = prepare.bin ? join(modules, ".bin", prepare.bin) : undefined;
     const stamp = join(prefix, ".package");
     const installed = existsSync(stamp) ? (await readFile(stamp, "utf8")).trim() : "";
-    if (!existsSync(bin) || installed !== prepare.package) {
+    const ready = installed === prepare.package && (bin ? existsSync(bin) : existsSync(modules));
+    if (!ready) {
       await mkdir(prefix, { recursive: true });
       await writeFile(join(prefix, "package.json"), `${JSON.stringify({ name: "bench-npm-cache", private: true }, null, 2)}\n`);
       await run("npm", ["install", "--omit=dev", "--no-fund", "--no-audit", "--ignore-scripts", prepare.package], prefix);
       await writeFile(stamp, `${prepare.package}\n`);
     }
-    if (!existsSync(bin)) throw new Error(`npm install did not provide ${prepare.bin}`);
-    return { command: bin, cwd: prefix };
+    if (bin) {
+      if (!existsSync(bin)) throw new Error(`npm install did not provide ${prepare.bin}`);
+      return { command: bin, cwd: prefix };
+    }
+    if (!existsSync(modules)) throw new Error(`npm install did not provide ${prepare.package}`);
+    return { command: config.command === "node" ? process.execPath : config.command, cwd: prefix };
   }
   const src = join(root, "src");
   if (!existsSync(join(src, ".git"))) {

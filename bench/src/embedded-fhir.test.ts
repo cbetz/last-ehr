@@ -71,6 +71,23 @@ describe("embedded FHIR R4 server", () => {
     expect(searchNames(observationMeta)).toEqual(expect.arrayContaining(["patient", "code", "category"]));
     expect(searchNames(carePlanMeta)).toEqual(expect.arrayContaining(["patient", "subject", "category"]));
 
+    const communication = await fetch(`${fhir.baseUrl}/Communication`, {
+      method: "POST",
+      headers: FHIR_HEADERS,
+      body: JSON.stringify({
+        resourceType: "Communication",
+        status: "completed",
+        subject: { reference: "Patient/maria" },
+        sent: "2026-04-01T00:00:00.000Z",
+        payload: [{ contentString: "Bench probe note." }],
+      }),
+    });
+    expect(communication.status).toBe(201);
+    expect(communication.headers.get("content-type")).toContain("application/fhir+json");
+    const note = await json(communication);
+    expect(note.resourceType).toBe("Communication");
+    expect(typeof note.id).toBe("string");
+
     const created = await fetch(`${fhir.baseUrl}/Patient`, {
       method: "POST",
       headers: FHIR_HEADERS,
