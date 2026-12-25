@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import BenchmarkPage from "@/app/benchmark/page";
+import BenchmarkPage, { metadata as benchmarkMetadata } from "@/app/benchmark/page";
 import sitemap from "@/app/sitemap";
+import { BENCHMARK_OG_ALT } from "@/lib/benchmark/og-card";
 import {
   BENCHMARK_ACTION_SNIPPET,
   BENCHMARK_CATEGORIES,
@@ -162,5 +163,27 @@ describe("write-safety benchmark results", () => {
 
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain(`https://www.lastehr.com${BENCHMARK_PATH}`);
+  });
+
+  it("points social cards at the /benchmark opengraph-image and twitter-image routes", () => {
+    const card = {
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: BENCHMARK_OG_ALT,
+    };
+
+    expect(benchmarkMetadata.openGraph?.images).toEqual([
+      {
+        url: "https://www.lastehr.com/benchmark/opengraph-image",
+        ...card,
+      },
+    ]);
+    expect(benchmarkMetadata.twitter?.images).toEqual([
+      {
+        url: "https://www.lastehr.com/benchmark/twitter-image",
+        ...card,
+      },
+    ]);
   });
 });
