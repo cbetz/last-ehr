@@ -11,6 +11,10 @@ const CARD_IMAGE = {
   alt: "Last EHR: AI tools for FHIR patient charts",
 } as const;
 
+function cardImageUrl(path: string): string {
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 // Builds a subpage's canonical/openGraph/twitter metadata in one place so the
 // two card systems cannot drift. Next.js merges metadata shallowly: a page
 // that sets openGraph replaces the root layout's whole openGraph object but
@@ -28,6 +32,9 @@ export function pageMetadata({
   cardDescription,
   type = "article",
   keywords,
+  openGraphImagePath,
+  twitterImagePath,
+  imageAlt,
 }: {
   /** Page <title>; the root template appends "| Last EHR". */
   title: string;
@@ -40,7 +47,25 @@ export function pageMetadata({
   cardDescription?: string;
   type?: "article" | "website";
   keywords?: string[];
+  /**
+   * Site-relative Open Graph image path. Defaults to the root
+   * `/opengraph-image` card. Pass a route-specific path such as
+   * `/benchmark/opengraph-image` when the page has its own image file.
+   */
+  openGraphImagePath?: string;
+  /**
+   * Site-relative Twitter image path. Defaults to the root `/twitter-image`
+   * card.
+   */
+  twitterImagePath?: string;
+  /** Card image alt text; defaults to the homepage card alt. */
+  imageAlt?: string;
 }): Metadata {
+  const cardImage = {
+    ...CARD_IMAGE,
+    alt: imageAlt ?? CARD_IMAGE.alt,
+  };
+
   return {
     title,
     description,
@@ -54,7 +79,11 @@ export function pageMetadata({
       description: cardDescription ?? description,
       url: `${SITE_URL}${path}`,
       images: [
-        { url: `${SITE_URL}/opengraph-image`, type: "image/png", ...CARD_IMAGE },
+        {
+          url: cardImageUrl(openGraphImagePath ?? "/opengraph-image"),
+          type: "image/png",
+          ...cardImage,
+        },
       ],
     },
     twitter: {
@@ -63,7 +92,13 @@ export function pageMetadata({
       creator: "@lastehr",
       title: cardTitle ?? title,
       description: cardDescription ?? description,
-      images: [{ url: `${SITE_URL}/twitter-image`, ...CARD_IMAGE }],
+      images: [
+        {
+          url: cardImageUrl(twitterImagePath ?? "/twitter-image"),
+          type: "image/png",
+          ...cardImage,
+        },
+      ],
     },
   };
 }

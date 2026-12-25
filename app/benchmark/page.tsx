@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import Navbar from "@/components/Navbar";
 import { SiteFooter } from "@/components/site-footer";
+import { BENCHMARK_OG_ALT } from "@/lib/benchmark/og-card";
 import {
   BENCHMARK_ACTION_SNIPPET,
   BENCHMARK_ACTION_URL,
@@ -40,6 +41,9 @@ export const metadata: Metadata = pageMetadata({
     "MCP FHIR",
     "Last EHR",
   ],
+  openGraphImagePath: `${BENCHMARK_PATH}/opengraph-image`,
+  twitterImagePath: `${BENCHMARK_PATH}/twitter-image`,
+  imageAlt: BENCHMARK_OG_ALT,
 });
 
 export default function BenchmarkPage() {
