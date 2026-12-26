@@ -126,8 +126,6 @@ Always reference a patient by the resource id from a prior search. The UI render
  */
 export const SYSTEM_PROMPT = buildSystemPrompt();
 
-// Boundary marker for free-text chart content in tool results, referenced by
-// the system prompt's chart-content-is-data rule.
 // The date regex alone admits 2026-02-31; round-trip through UTC Date parts
 // so an impossible date is rejected at proposal time, not by (or worse,
 // past) the FHIR server after the reviewer approved it.
@@ -140,9 +138,6 @@ const isRealCalendarDate = (value: string): boolean => {
     date.getUTCDate() === day
   );
 };
-
-export { AIAST_LABEL };
-
 
 // Demo writes are tagged with this system + a per-session code so that on the
 // shared public demo a visitor only ever sees seed data plus their own edits.
@@ -216,20 +211,8 @@ export function buildTools(
     entries.flatMap((entry) =>
       entry.resource ? [toPatientSummary(entry.resource)] : [],
     );
-  const { isVisible, searchVisible } = reader;
+  const { searchVisible } = reader;
 
-
-  // For the chart lists the demo writes to, the visibility rule must live in
-  // the QUERY, not only in a JS filter after the fetch: filtering after the
-  // server applied _count lets other sessions' rows spend the window, so on a
-  // busy shared demo a visitor's own writes (and even seed data) can vanish
-  // from the newest-N result. Two searches cover the visible set exactly:
-  // rows with no demo tag (seed data) and rows tagged by this session. The
-  // isVisible filter stays on the merged result as a fallback for backends
-  // that silently ignore the :not modifier.
-
-
-  // reseeding stays safe under referential integrity.
   const emitWriteProvenance = async (
     resourceType: string,
     id: string,
@@ -519,7 +502,7 @@ export function buildTools(
           resourceType: "Observation",
           patientId,
         });
-        // Coded from the shared pinned table (lib/fhir/vitals.ts), which the
+        // Coded from the shared pinned table (packages/mcp/src/vitals.ts), which the
         // approval card renders too, so the reviewer sees the LOINC and UCUM
         // codes that will save. A recognized vital gains a LOINC coding and
         // the vital-signs category (both required by US Core Vital Signs);

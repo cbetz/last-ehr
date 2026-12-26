@@ -24,9 +24,6 @@ export interface FhirReadClient {
   ): Promise<ExtractResource<K>[]>;
 }
 
-/** @deprecated Renamed to FhirReadClient when FHIR_BACKEND support landed. */
-export type MedplumReadClient = FhirReadClient;
-
 export type McpReadTool = {
   name:
     | "search_patients"

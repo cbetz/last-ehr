@@ -40,7 +40,7 @@ const medplum = new MedplumClient({
   onUnauthenticated: () => (window.location.href = "/"),
 
   // Use Next.js fetch
-  fetch: (url: string, options?: any) => fetch(url, options),
+  fetch: (url, options) => fetch(url, options),
 
   // Recommend using cache for React performance
   cacheTime: 10000,

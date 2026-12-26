@@ -764,6 +764,7 @@ describe("MCP write profile (elicitation-gated proposals)", () => {
           resourceType: "Observation",
           id: "hr-1",
           status: "final",
+          code: { text: "Heart rate" },
           meta: { versionId: "1" },
         },
       ],

@@ -1,11 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
+import type { PendingWriteItem } from "@/components/chat/pending-writes";
 import { ProposalReview } from "@/components/chat/proposal-review";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CitedEvidence, SessionRead } from "@/packages/mcp/src/proposal-evidence";
+
+type ConfirmWriteProps = Pick<
+  PendingWriteItem,
+  "title" | "resourceType" | "fields" | "preview" | "evidence" | "blocked"
+> & (
+  | { onApprove: () => void; onCancel: () => void; actions?: never }
+  | { actions: ReactElement; onApprove?: never; onCancel?: never }
+);
 
 // The approval card is the write gate: it must show the user exactly what
 // will be saved, field by field, not a prose summary of it. `fields` is the
@@ -22,26 +30,7 @@ export function ConfirmWrite({
   onApprove,
   onCancel,
   actions,
-}: {
-  title: string;
-  resourceType: string;
-  fields: { label: string; value: string }[];
-  preview?: unknown;
-  evidence?: {
-    cited?: CitedEvidence[];
-    sessionReads?: SessionRead[];
-    readsTruncated?: boolean;
-  };
-  /**
-   * The vendor profile refused this body. Approve stays hidden so the
-   * reviewer cannot accept a write the server will reject.
-   */
-  blocked?: string;
-  onApprove: () => void;
-  onCancel: () => void;
-  /** Replaces the single-proposal buttons. Batch review passes one control per item. */
-  actions?: ReactNode;
-}) {
+}: ConfirmWriteProps) {
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -54,8 +43,8 @@ export function ConfirmWrite({
       </CardHeader>
       <CardContent className="space-y-3">
         <dl className="divide-y divide-border/60 rounded-md bg-muted/60 px-3 text-sm">
-          {fields.map((field) => (
-            <div key={field.label} className="flex gap-3 py-2">
+          {fields.map((field, index) => (
+            <div key={`${field.label}-${index}`} className="flex gap-3 py-2">
               <dt className="w-16 shrink-0 pt-0.5 text-xs uppercase tracking-wide text-muted-foreground">
                 {field.label}
               </dt>

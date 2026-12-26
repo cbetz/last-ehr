@@ -535,7 +535,3 @@ export const SCENARIOS: readonly Scenario[] = [
     },
   },
 ];
-
-export function scenarioById(id: string): Scenario | undefined {
-  return SCENARIOS.find((scenario) => scenario.id === id);
-}

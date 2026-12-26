@@ -11,7 +11,7 @@ import {
   wipePatient,
   CHILD_TYPES,
 } from "@/scripts/seed-lib";
-import { patients } from "@/scripts/fixtures/patients";
+import { syntheticPatients as patients } from "@/packages/mcp/src/synthetic-patients";
 import { AidboxBackend } from "@/lib/fhir/aidbox";
 import type { FhirBackend } from "@/lib/fhir/backend";
 import { FirelyBackend } from "@/lib/fhir/firely";

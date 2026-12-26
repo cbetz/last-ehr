@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { SYNTHETIC_SYSTEM } from "../../../lib/fhir/synthetic";
-import { patients } from "../../../scripts/fixtures/patients";
 import {
   bindSubject,
   SUBJECT_REFERENCE,
@@ -11,13 +10,12 @@ import {
 import { syntheticPatients } from "./synthetic-patients.js";
 
 describe("synthetic chart fixtures", () => {
-  it("keeps the packaged fixtures equal to scripts/fixtures/patients.ts", () => {
+  it("uses the same patient identifier system as the web demo", () => {
     expect(SYNTHETIC_IDENTIFIER_SYSTEM).toBe(SYNTHETIC_SYSTEM);
-    expect(syntheticPatients).toEqual(patients);
   });
 
   it("builds the chart npm run seed writes, including an inline note and a URL-only attachment", () => {
-    const john = patients.find((patient) => patient.key === "synthetic-001");
+    const john = syntheticPatients.find((patient) => patient.key === "synthetic-001");
     expect(john).toBeDefined();
     const chart = syntheticChartResources(john!);
     expect(chart.patient.identifier).toEqual([

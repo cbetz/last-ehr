@@ -34,7 +34,7 @@ const exampleMessages = [
 
 const scriptedExampleMessages = [
   {
-    heading: "Run the scripted 72 bpm approval demo",
+    heading: "Review the proposal",
     message: "Run the local scripted approval demo",
   },
 ];
@@ -53,33 +53,19 @@ export function EmptyScreen({
   };
 }) {
   const messages = scriptedDemo ? scriptedExampleMessages : exampleMessages;
-  const steps = scriptedDemo
-    ? ["Find Maria", "Propose 72 bpm", "Approve"]
-    : ["Search", "Review", "Approve"];
 
   return (
     <div className="mx-auto max-w-2xl px-4">
       <div className="mb-4 rounded-lg border bg-background p-6 sm:p-8">
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold">
-            {scriptedDemo ? "Try the fixed local walkthrough" : "Try the approval loop"}
+          <h1 className="font-serif text-3xl tracking-tight">
+            {scriptedDemo ? "Review Maria’s heart rate" : "Try a synthetic chart"}
           </h1>
           <p className="leading-normal text-muted-foreground">
             {scriptedDemo
-              ? "This deterministic, synthetic-only run finds Maria Garcia and proposes one fixed heart-rate observation. It does not interpret your prompt or call a model provider."
-              : "Search a synthetic chart, open the record, then watch a proposed write stop at the approval card before anything saves."}
+              ? "Every message proposes the same reading of 72 bpm for Maria Garcia. You can approve or decline it."
+              : "Ask about a patient or draft a chart entry. Review the proposal before you save it."}
           </p>
-        </div>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {steps.map((label, index) => (
-            <div key={label} className="rounded-md border bg-muted/40 p-3">
-              <div className="font-mono text-xs text-muted-foreground">
-                0{index + 1}
-              </div>
-              <div className="mt-1 text-sm font-medium">{label}</div>
-            </div>
-          ))}
         </div>
 
         {backendPicker && (
@@ -117,21 +103,18 @@ export function EmptyScreen({
           </div>
         )}
 
-        <p className="mt-6 leading-normal text-muted-foreground">
-          {scriptedDemo ? "Start the walkthrough:" : "Start with one of these:"}
-        </p>
         <div className="mb-5 mt-4 flex flex-col items-start space-y-2">
           {messages.map((message, index) => (
             <Button
               key={index}
               variant="link"
-              className="h-auto p-0 text-base"
+              className="h-auto max-w-full justify-start whitespace-normal p-0 text-left text-base"
               onClick={async () => {
                 track("demo_starter_clicked", { heading: message.heading });
                 submitMessage(message.message);
               }}
             >
-              <IconArrowRight className="mr-2 text-muted-foreground" />
+              <IconArrowRight className="mr-2 shrink-0 text-muted-foreground" />
               {message.heading}
             </Button>
           ))}
@@ -144,10 +127,10 @@ export function EmptyScreen({
             Run it locally
           </Link>
           <Link
-            href="/approval-gated-writes"
+            href="/chat-with-fhir-data"
             className="font-medium text-foreground underline underline-offset-4"
           >
-            Read the approval contract
+            How chart reads work
           </Link>
           <Link
             href="https://github.com/cbetz/last-ehr"

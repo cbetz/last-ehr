@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { neon } from "@neondatabase/serverless";
 
 export async function create(
-  prevState: { message: string },
+  _prevState: { message: string },
   formData: FormData,
 ) {
   const name = String(formData.get("name") ?? "").trim();

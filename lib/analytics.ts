@@ -2,7 +2,7 @@ import posthog from "posthog-js";
 
 // Thin wrapper over PostHog capture. Analytics are optional (the key is unset
 // for most self-hosters), so this is a silent no-op unless the provider
-// initialized PostHog (see components/providers.tsx). Event properties must
+// initialized PostHog (see components/demo/demo-providers.tsx). Event properties must
 // never include chart content; names and counts only.
 export function track(
   event: string,

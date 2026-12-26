@@ -30,40 +30,14 @@ export default function DemoPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <DemoHeader />
-      {/* Prerendered intro so the page has real, crawlable text (the chat
-          itself is client state). Also gives visitors the two deep links. */}
       <DismissibleNotice
-        storageKey="lastehr-demo-intro-dismissed"
-        className="container max-w-2xl px-4 pt-3 text-center"
+        storageKey="lastehr-demo-synthetic-dismissed"
+        className="border-b bg-accent/60 px-10 py-3 text-center text-sm"
       >
-        <p className="px-8 text-xs text-muted-foreground">
-          {scriptedDemo ? (
-            <>
-              A deterministic local walkthrough on synthetic data: no external
-              model is called, and it can access only the seeded Maria Garcia
-              record plus one fixed observation. Writes still stop at an
-              approval card. Read{" "}
-            </>
-          ) : (
-            <>
-              A live demo of Last EHR&apos;s FHIR tools on synthetic patients.
-              Writes stop at an approval card. Read{" "}
-            </>
-          )}
-          <Link
-            href="/approval-gated-writes"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            how the approval gate works
-          </Link>{" "}
-          or{" "}
-          <Link
-            href="/chat-with-fhir-data"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            how the agent reads FHIR data
-          </Link>
-          .
+        <p>
+          <strong>Use synthetic data only.</strong> Never enter real patient information.{" "}
+          {scriptedDemo && "Scripted demo. No external model. "}
+          <Link className="underline underline-offset-4" href="/approval-gated-writes">How approvals work</Link>
         </p>
       </DismissibleNotice>
       {smartSession ? (

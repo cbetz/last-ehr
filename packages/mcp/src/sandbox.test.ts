@@ -110,7 +110,7 @@ describe("sandbox doctor", () => {
   it("searches Patient by _id when LASTEHR_PATIENT_ID is set", async () => {
     const patientId = "patient-id-do-not-print";
     const token = "oracle-token-do-not-print";
-    const fetchFn = vi.fn(async (_input: RequestInfo | URL) => new Response("", { status: 200 }));
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response("", { status: 200 }));
     const config = loadMcpConfig({
       LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS: "1",
       LASTEHR_BACKEND: "oracle",
@@ -156,7 +156,7 @@ describe("sandbox doctor", () => {
   });
 
   it("still fails a parameterized Patient search that returns HTTP 400", async () => {
-    const fetchFn = vi.fn(async (_input: RequestInfo | URL) => new Response("", { status: 400 }));
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response("", { status: 400 }));
     const config = loadMcpConfig({
       LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS: "1",
       LASTEHR_BACKEND: "oracle",

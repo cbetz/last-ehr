@@ -21,6 +21,7 @@ import { PatientCard } from "@/components/chat/patient";
 import { BatchReview } from "@/components/chat/batch-review";
 import { ConfirmWrite } from "@/components/chat/confirm-write";
 import {
+  pendingWriteItem,
   pendingWritesInLastMessage,
   splitPendingParts,
 } from "@/components/chat/pending-writes";
@@ -29,11 +30,6 @@ import {
   parseCitedEvidence,
 } from "@/packages/mcp/src/proposal-evidence";
 import { ApprovedWriteNotice } from "@/components/demo/approved-write-notice";
-import { OBSERVATION_REPLACES_EXTENSION } from "@/lib/fhir/vitals";
-import {
-  buildObservationApproval,
-  vendorBlocksTool,
-} from "@/lib/fhir/vendor-profile";
 import { useVendorWrite } from "@/components/demo/vendor-write";
 import { ChatScrollAnchor } from "@/lib/hooks/chat-scroll-anchor";
 import { useEnterSubmit } from "@/lib/hooks/use-enter-submit";
@@ -49,7 +45,6 @@ import {
   conversionCardDismissed,
 } from "@/components/demo/conversion-card";
 import { AssistantMarkdown } from "@/components/demo/assistant-markdown";
-import { DismissibleNotice } from "@/components/demo/dismissible-notice";
 import { useDemoBackend } from "@/components/demo/demo-backend";
 import { DevPanel } from "@/components/demo/dev-panel";
 import type { FhirDevEvent } from "@/lib/fhir/observed";
@@ -74,11 +69,24 @@ const DEV_OUTPUT = process.env.NEXT_PUBLIC_DEMO_DEV_OUTPUT === "true";
 // Bounded so a long conversation cannot grow the panel without limit.
 const DEV_EVENT_CAP = 200;
 
-// The chat API writes its error bodies for users (rate limit, expired session,
-// model failure), and the transport surfaces that body as error.message. Show
-// messages we recognize verbatim; anything else gets a generic fallback.
-// The observation card uses buildObservationApproval, the same profile the
-// write tool applies, so a vendor sandbox shows the body it will accept.
+const WRITE_FEEDBACK = {
+  "tool-add_note": {
+    saved: "Note saved to the chart.",
+    failed: "Sorry, I couldn't save that note",
+  },
+  "tool-record_observation": {
+    saved: "Observation recorded.",
+    failed: "Sorry, I couldn't record that",
+  },
+  "tool-record_superseding_observation": {
+    saved: "Superseding observation saved. The earlier entry remains on the chart.",
+    failed: "Sorry, I couldn't file that correction",
+  },
+  "tool-create_task": {
+    saved: "Task created.",
+    failed: "Sorry, I couldn't create that task",
+  },
+} satisfies Record<`tool-${DemoWriteTool}`, { saved: string; failed: string }>;
 
 // read_chart_section returns `related`, `truncated`, `includeUnsupported`,
 // and `codeFilterUnmatched` conditionally, so the card reads them defensively
@@ -105,6 +113,7 @@ const chartReadRelated = (
 ): { id: string; resourceType: string; text: string }[] =>
   (output as ChartReadOutput | undefined)?.related ?? [];
 
+// Allowlist messages intended for the user. Unknown transport errors get a generic fallback.
 const FRIENDLY_ERROR_PREFIXES = [
   "Rate limit reached",
   "Your demo session expired",
@@ -162,7 +171,6 @@ export function DemoChat() {
     pickerEnabled: backendPickerEnabled,
   } = useDemoBackend();
   const vendorWrite = useVendorWrite();
-  const vendorBlocked = vendorBlocksTool(vendorWrite?.profile, "other");
   const demoBackendRef = useRef("");
   useEffect(() => {
     demoBackendRef.current = backendPickerEnabled ? demoBackend : "";
@@ -442,30 +450,6 @@ export function DemoChat() {
 
   return (
     <>
-      {SCRIPTED_DEMO && !smartSession && (
-        <DismissibleNotice
-          storageKey="lastehr-demo-scripted-dismissed"
-          className="border-b border-sky-300/40 bg-sky-50 px-4 py-2 text-center dark:border-sky-500/20 dark:bg-sky-950/40"
-        >
-          <p className="mx-auto max-w-2xl px-8 text-xs text-sky-900 dark:text-sky-100">
-            <strong>Scripted local demo.</strong> No external model is used.
-            Every message follows the same synthetic sequence: find Maria
-            Garcia, propose a 72 bpm heart-rate observation, then wait for
-            your approval. It cannot browse other records.
-          </p>
-        </DismissibleNotice>
-      )}
-      {!smartSession && (
-        <DismissibleNotice
-          storageKey="lastehr-demo-synthetic-dismissed"
-          className="border-b border-amber-300/40 bg-amber-50 px-4 py-2 text-center dark:border-amber-500/20 dark:bg-amber-950/40"
-        >
-          <p className="mx-auto max-w-2xl px-8 text-xs text-amber-800 dark:text-amber-200">
-            Synthetic data only: don&apos;t enter real patient information.
-            Changes are visible only in your session.
-          </p>
-        </DismissibleNotice>
-      )}
       <div
         className={`pb-[200px] pt-4 md:pt-10 ${devPanelOpen ? "lg:pr-96" : ""}`}
       >
@@ -723,293 +707,26 @@ export function DemoChat() {
                         return pendingSkeleton(part.toolCallId);
 
                       case "tool-add_note":
-                        if (part.state === "approval-requested") {
-                          if (showBatch) return null;
-                          return (
-                            <BotCard key={part.toolCallId} showAvatar={false}>
-                              <ConfirmWrite
-                                title="Add this note to the chart?"
-                                resourceType="Communication"
-                                fields={[
-                                  {
-                                    label: "Patient",
-                                    value: `Patient/${part.input.patientId}`,
-                                  },
-                                  { label: "Note", value: part.input.text },
-                                ]}
-                                blocked={vendorBlocked}
-                                evidence={proposalEvidence(part.input, part.toolCallId)}
-                                preview={
-                                  vendorBlocked
-                                    ? undefined
-                                    : {
-                                        resourceType: "Communication",
-                                        status: "completed",
-                                        subject: {
-                                          reference: `Patient/${part.input.patientId}`,
-                                        },
-                                        sent: "<server time when approved>",
-                                        payload: [
-                                          { contentString: part.input.text },
-                                        ],
-                                      }
-                                }
-                                onApprove={() =>
-                                  respondToApproval(
-                                    "add_note",
-                                    part.approval.id,
-                                    true,
-                                  )
-                                }
-                                onCancel={() =>
-                                  respondToApproval(
-                                    "add_note",
-                                    part.approval.id,
-                                    false,
-                                  )
-                                }
-                              />
-                            </BotCard>
-                          );
-                        }
-                        if (part.state === "output-available") {
-                          return (
-                            <ApprovedWriteNotice
-                              key={part.toolCallId}
-                              persistedMessage="Note saved to the chart."
-                              output={part.output}
-                            />
-                          );
-                        }
-                        if (part.state === "output-error") {
-                          return (
-                            <BotMessage key={part.toolCallId}>
-                              Sorry, I couldn&apos;t save that note:{" "}
-                              {part.errorText}
-                            </BotMessage>
-                          );
-                        }
-                        return pendingSkeleton(part.toolCallId);
-
                       case "tool-record_observation":
-                        if (part.state === "approval-requested") {
-                          if (showBatch) return null;
-                          const approval = buildObservationApproval({
-                            patientId: part.input.patientId,
-                            label: part.input.label,
-                            value: part.input.value,
-                            unit: part.input.unit,
-                            encounter: part.input.encounter,
-                            performer: part.input.performer,
-                            vendor: vendorWrite,
-                          });
-                          return (
-                            <BotCard key={part.toolCallId} showAvatar={false}>
-                              <ConfirmWrite
-                                title="Record this observation?"
-                                resourceType="Observation"
-                                fields={approval.fields}
-                                preview={approval.preview}
-                                blocked={approval.blocked}
-                                evidence={proposalEvidence(part.input, part.toolCallId)}
-                                onApprove={() =>
-                                  respondToApproval(
-                                    "record_observation",
-                                    part.approval.id,
-                                    true,
-                                  )
-                                }
-                                onCancel={() =>
-                                  respondToApproval(
-                                    "record_observation",
-                                    part.approval.id,
-                                    false,
-                                  )
-                                }
-                              />
-                            </BotCard>
-                          );
-                        }
-                        if (part.state === "output-available") {
-                          return (
-                            <ApprovedWriteNotice
-                              key={part.toolCallId}
-                              persistedMessage="Observation recorded."
-                              output={part.output}
-                            />
-                          );
-                        }
-                        if (part.state === "output-error") {
-                          return (
-                            <BotMessage key={part.toolCallId}>
-                              Sorry, I couldn&apos;t record that:{" "}
-                              {part.errorText}
-                            </BotMessage>
-                          );
-                        }
-                        return pendingSkeleton(part.toolCallId);
-
                       case "tool-record_superseding_observation":
-                        if (part.state === "approval-requested") {
-                          if (showBatch) return null;
-                          return (
-                            <BotCard key={part.toolCallId} showAvatar={false}>
-                              <ConfirmWrite
-                                title="File a superseding observation?"
-                                resourceType="Observation"
-                                fields={[
-                                  {
-                                    label: "Patient",
-                                    value: `Patient/${part.input.patientId}`,
-                                  },
-                                  // The raw id is not optional: the reviewer
-                                  // needs to see exactly which row is being
-                                  // superseded, and the conformance suite
-                                  // requires every argument value to appear
-                                  // in the rendering.
-                                  {
-                                    label: "Supersedes",
-                                    value: `Observation/${part.input.supersedes}`,
-                                  },
-                                  {
-                                    label: "New value",
-                                    value: `${part.input.value} ${part.input.unit}`,
-                                  },
-                                  // Stated where the Approve button is, beside
-                                  // the proposed diff rather than only inside it.
-                                  {
-                                    label: "Note",
-                                    value:
-                                      "The earlier entry stays on the chart as a final result. This does not mark it as an error, and does not delete it. Retracting it requires the EHR's own correction workflow.",
-                                  },
-                                ]}
-                                blocked={vendorBlocked}
-                                evidence={proposalEvidence(part.input, part.toolCallId)}
-                                preview={vendorBlocked ? undefined : {
-                                  resourceType: "Observation",
-                                  status: "final",
-                                  code: "<copied from the superseded observation>",
-                                  subject: {
-                                    reference: `Patient/${part.input.patientId}`,
-                                  },
-                                  effectiveDateTime:
-                                    "<copied from the superseded observation>",
-                                  issued: "<server time when approved>",
-                                  valueQuantity: {
-                                    value: part.input.value,
-                                    unit: part.input.unit,
-                                  },
-                                  extension: [
-                                    {
-                                      url: OBSERVATION_REPLACES_EXTENSION,
-                                      valueReference: {
-                                        reference: `Observation/${part.input.supersedes}`,
-                                      },
-                                    },
-                                  ],
-                                }}
-                                onApprove={() =>
-                                  respondToApproval(
-                                    "record_superseding_observation",
-                                    part.approval.id,
-                                    true,
-                                  )
-                                }
-                                onCancel={() =>
-                                  respondToApproval(
-                                    "record_superseding_observation",
-                                    part.approval.id,
-                                    false,
-                                  )
-                                }
-                              />
-                            </BotCard>
-                          );
-                        }
-                        if (part.state === "output-available") {
-                          return (
-                            <ApprovedWriteNotice
-                              key={part.toolCallId}
-                              persistedMessage="Superseding observation saved. The earlier entry remains on the chart."
-                              output={part.output}
-                            />
-                          );
-                        }
-                        if (part.state === "output-error") {
-                          return (
-                            <BotMessage key={part.toolCallId}>
-                              Sorry, I couldn&apos;t file that correction:{" "}
-                              {part.errorText}
-                            </BotMessage>
-                          );
-                        }
-                        return pendingSkeleton(part.toolCallId);
-
                       case "tool-create_task":
                         if (part.state === "approval-requested") {
                           if (showBatch) return null;
+                          // Older messages can still have a pending card of their own.
+                          const item =
+                            batchItems[0]?.approvalId === part.approval.id
+                              ? batchItems[0]
+                              : pendingWriteItem(
+                                  part,
+                                  vendorWrite,
+                                  proposalEvidence(part.input, part.toolCallId),
+                                );
                           return (
                             <BotCard key={part.toolCallId} showAvatar={false}>
                               <ConfirmWrite
-                                title="Create this task?"
-                                resourceType="Task"
-                                fields={[
-                                  {
-                                    label: "Patient",
-                                    value: `Patient/${part.input.patientId}`,
-                                  },
-                                  {
-                                    label: "Task",
-                                    value: part.input.description,
-                                  },
-                                  ...(part.input.dueDate
-                                    ? [
-                                        {
-                                          label: "Due",
-                                          value: part.input.dueDate,
-                                        },
-                                      ]
-                                    : []),
-                                ]}
-                                blocked={vendorBlocked}
-                                evidence={proposalEvidence(part.input, part.toolCallId)}
-                                preview={
-                                  vendorBlocked
-                                    ? undefined
-                                    : {
-                                        resourceType: "Task",
-                                        status: "requested",
-                                        intent: "order",
-                                        description: part.input.description,
-                                        for: {
-                                          reference: `Patient/${part.input.patientId}`,
-                                        },
-                                        authoredOn: "<server time when approved>",
-                                        ...(part.input.dueDate
-                                          ? {
-                                              restriction: {
-                                                period: {
-                                                  end: `${part.input.dueDate}T23:59:59Z`,
-                                                },
-                                              },
-                                            }
-                                          : {}),
-                                      }
-                                }
-                                onApprove={() =>
-                                  respondToApproval(
-                                    "create_task",
-                                    part.approval.id,
-                                    true,
-                                  )
-                                }
-                                onCancel={() =>
-                                  respondToApproval(
-                                    "create_task",
-                                    part.approval.id,
-                                    false,
-                                  )
-                                }
+                                {...item}
+                                onApprove={() => respondToApproval(item.tool, item.approvalId, true)}
+                                onCancel={() => respondToApproval(item.tool, item.approvalId, false)}
                               />
                             </BotCard>
                           );
@@ -1018,7 +735,7 @@ export function DemoChat() {
                           return (
                             <ApprovedWriteNotice
                               key={part.toolCallId}
-                              persistedMessage="Task created."
+                              persistedMessage={WRITE_FEEDBACK[part.type].saved}
                               output={part.output}
                             />
                           );
@@ -1026,8 +743,7 @@ export function DemoChat() {
                         if (part.state === "output-error") {
                           return (
                             <BotMessage key={part.toolCallId}>
-                              Sorry, I couldn&apos;t create that task:{" "}
-                              {part.errorText}
+                              {WRITE_FEEDBACK[part.type].failed}: {part.errorText}
                             </BotMessage>
                           );
                         }

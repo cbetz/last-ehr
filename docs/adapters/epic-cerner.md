@@ -172,7 +172,7 @@ The card shows LOINC `8867-4` and Epic flowsheet code `8` (system
 `urn:oid:1.2.840.114350.1.13.0.1.7.2.707679`, display Pulse), plus the
 encounter. LOINC alone was rejected: the sandbox answered HTTP 400,
 "Multiple Flowsheet rows found by given codes: 8;1400000000". The mapping
-table is `EPIC_FLOWSHEET_MAPPINGS` in `lib/fhir/vendor-profile.ts`. Add a
+table is `EPIC_FLOWSHEET_MAPPINGS` in `packages/mcp/src/sandbox-profile.ts`. Add a
 row only after you have confirmed that flowsheet code. Unmapped LOINC
 codes are refused before the approve button is offered.
 
@@ -227,7 +227,7 @@ Unit tests replay the recorded bodies and do not touch the network:
 ```bash
 npx vitest run \
   lib/fhir/smart-backend.test.ts \
-  lib/fhir/vendor-profile.test.ts \
+  lib/fhir/vendor-profile.test.tsx \
   lib/fhir/read-back.test.ts \
   lib/fhir/epic.test.ts \
   lib/fhir/oracle-health.test.ts

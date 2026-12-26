@@ -3,11 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { importPKCS8, SignJWT } from "jose";
 
-import {
-  assessSmartAuth,
-  type SmartAuthAssessment,
-  type SmartAuthEnv,
-} from "./smart-config";
+import type { SmartAuthAssessment } from "./smart-config";
 
 const EXPIRY_MARGIN_MS = 60_000;
 const FALLBACK_TTL_MS = 5 * 60 * 1000;
@@ -50,15 +46,6 @@ export function loadSmartPrivateKey(
       "Could not read the SMART private key file named by LASTEHR_PRIVATE_KEY_PATH or the vendor key path. The file contents were not logged.",
     );
   }
-}
-
-export function readySmartAuth(
-  env: SmartAuthEnv,
-  vendor: "epic" | "oracle",
-): Extract<SmartAuthAssessment, { state: "ready" }> | undefined {
-  const auth = assessSmartAuth(env, vendor);
-  if (auth.state !== "ready") return undefined;
-  return auth;
 }
 
 /**

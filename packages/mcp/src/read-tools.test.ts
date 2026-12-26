@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createReadTools,
-  type MedplumReadClient,
+  type FhirReadClient,
 } from "./read-tools.js";
 import { createChartReader } from "./chart-read.js";
 import { SessionReadLog } from "./proposal-evidence.js";
 import { buildInstructions, callMcpTool, listMcpTools } from "./server.js";
 
-function createClient(): MedplumReadClient {
+function createClient(): FhirReadClient {
   return {
     search: vi.fn().mockResolvedValue({ entry: [] }),
     searchResources: vi.fn().mockImplementation(async (resourceType) => {
@@ -17,7 +17,7 @@ function createClient(): MedplumReadClient {
       }
       return [];
     }),
-  } as unknown as MedplumReadClient;
+  } as unknown as FhirReadClient;
 }
 
 describe("read-only MCP tools", () => {
@@ -86,7 +86,7 @@ describe("read-only MCP tools", () => {
         ],
       }),
       searchResources: async () => [],
-    } as unknown as MedplumReadClient;
+    } as unknown as FhirReadClient;
 
     const result = await callMcpTool(createReadTools(leaky), "search_patients", {
       name: "Garcia",
@@ -154,7 +154,7 @@ describe("read-only MCP tools", () => {
       searchResources: async () => {
         throw new Error("HAPI-1234: patient 2463 at http://internal:8080 says no");
       },
-    } as unknown as MedplumReadClient;
+    } as unknown as FhirReadClient;
 
     const result = await callMcpTool(createReadTools(exploding), "read_chart_section", {
       patientId: "p1",

@@ -67,8 +67,7 @@ test("proposal card shows the pending write, field by field", async ({
 }) => {
   await startScriptedRun(page);
 
-  // exact: true keeps these off the scripted-demo banner ("72 bpm heart-rate
-  // observation") and the collapsed FHIR preview JSON.
+  // Check the visible fields separately from the collapsed FHIR preview JSON.
   await expect(page.getByText("Heart rate", { exact: true })).toBeVisible();
   await expect(page.getByText("72 bpm", { exact: true })).toBeVisible();
   await expect(

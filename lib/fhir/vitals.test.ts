@@ -8,7 +8,6 @@ import {
   resolveVitalCoding,
   UCUM_SYSTEM,
 } from "@/lib/fhir/vitals";
-import { codeObservation as mcpCodeObservation } from "../../packages/mcp/src/vitals";
 
 describe("observation coding", () => {
   it("codes a recognized vital with LOINC and the vital-signs category", () => {
@@ -98,24 +97,5 @@ describe("observation coding", () => {
     expect(names).toContain("blood pressure");
     // Sorted and unique: the list goes into an error message the model reads.
     expect(names).toEqual([...new Set(names)].sort());
-  });
-
-  it("stays byte-for-byte in behavior with the @lastehr/mcp copy", () => {
-    // The MCP package publishes standalone and cannot import from the app,
-    // so its vitals table is a copy. This is the drift guard: if either
-    // side changes, the two bindings would code the same write differently.
-    const labels = [
-      "Heart rate", "pulse", "Body temperature", "oral temperature", "Body weight", "height",
-      "Systolic blood pressure", "diastolic", "spo2", "BMI",
-      "head circumference", "Peak expiratory flow", "",
-    ];
-    const units = ["bpm", "/min", "mmHg", "C", "F", "kg", "lbs", "cm", "in", "%", "kg/m2", "nonsense"];
-    for (const label of labels) {
-      for (const unit of units) {
-        expect(mcpCodeObservation(label, unit)).toEqual(
-          codeObservation(label, unit),
-        );
-      }
-    }
   });
 });

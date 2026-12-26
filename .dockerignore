@@ -1,6 +1,13 @@
 .git
 .next
-node_modules
+**/node_modules
+packages/*/dist
+bench/.cache
+coverage
+playwright-report
+test-results
+out
+build
 npm-debug.log
 .env*
 **/.env*
@@ -18,4 +25,4 @@ npm-debug.log
 work-hosted.json
 .lastehr
 artifacts
-tsconfig.tsbuildinfo
+**/*.tsbuildinfo

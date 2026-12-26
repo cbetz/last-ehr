@@ -30,7 +30,6 @@ const scriptedDemoEnv: NodeJS.ProcessEnv = {
   NEXT_PUBLIC_POSTHOG_HOST: "",
   NEXT_PUBLIC_MEDPLUM_BASE_URL: "",
   NEXT_PUBLIC_MEDPLUM_GOOGLE_CLIENT_ID: "",
-  NEXT_PUBLIC_GOOGLE_AUTH_ORIGINS: "",
   NEXT_PUBLIC_DEMO_MODELS: "",
   NEXT_PUBLIC_DEMO_BACKENDS: "",
   // The zero-key walkthrough gets the full under-the-hood experience against

@@ -2026,7 +2026,7 @@ describe("read_chart_section", () => {
     // SUCCEEDS and the over-fetch fallback never fires — one full window of
     // foreign rows is enough to empty the section.
     searchResources.mockImplementation(
-      async (type: string, params: Record<string, string> = {}) => {
+      async (_type: string, params: Record<string, string> = {}) => {
         if (params._tag === "http://lastehr.demo|session-A") return [];
         return foreign(Number(params._count));
       },
@@ -2045,7 +2045,7 @@ describe("read_chart_section", () => {
     // bumped _count. Fullness must be measured against what THAT arm asked
     // for, not against the caller's count.
     searchResources.mockImplementation(
-      async (type: string, params: Record<string, string> = {}) => {
+      async (_type: string, params: Record<string, string> = {}) => {
         if (params["_tag:not"]) throw new Error("HAPI-1218: Missing _tag parameter");
         if (params._tag === "http://lastehr.demo|session-A") return [];
         return foreign(Number(params._count));

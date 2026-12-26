@@ -2,7 +2,6 @@ import type {
   Bundle,
   ExtractResource,
   Resource,
-  ResourceType,
 } from "@medplum/fhirtypes";
 
 import {

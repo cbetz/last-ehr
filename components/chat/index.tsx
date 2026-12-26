@@ -1,5 +1,4 @@
-export { spinner } from "./spinner";
-export { BotCard, BotMessage, SystemMessage, UserMessage } from "./message";
+export { BotCard, BotMessage, UserMessage } from "./message";
 export { Patients } from "./patients";
 
 /** Generic loading skeleton shown while a tool streams its result UI. */

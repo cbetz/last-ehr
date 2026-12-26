@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Live Demo",
   description:
-    "Try Last EHR's AI agent on a live FHIR backend: look up patients, view charts, and record to the chart with approval on every write.",
+    "Use a synthetic patient chart to try Last EHR. Inspect the proposed change, then approve or decline it.",
   path: "/demo",
   type: "website",
   cardTitle: "Live Demo | Last EHR",

@@ -1,11 +1,18 @@
 /**
- * Copy of lib/fhir/vitals.ts, kept byte-identical below the header.
+ * A pinned, local coding table for agent-written observations.
  *
- * @lastehr/mcp publishes standalone, so it cannot import from the app. The
- * duplication is guarded by a test that runs codeObservation from BOTH
- * modules over a matrix of labels and units and asserts identical output —
- * if either side drifts, that test fails rather than the two bindings
- * quietly coding writes differently.
+ * Two problems it solves. Without a LOINC `coding`, an agent-written vital
+ * is a free-text row that no chart view can trend and no US Core validator
+ * accepts. And without a real UCUM code, `Quantity.code` was being set to
+ * whatever unit string a human typed — asserting that "bpm" or "beats/min"
+ * is a UCUM code, which they are not (the UCUM code for both is `/min`).
+ *
+ * Deliberately a local table rather than a terminology server ($expand /
+ * $validate-code): the mapping stays visible in the approval card, the
+ * write path gains no network dependency it could fail closed on, and the
+ * reviewer sees the exact code that will save. The table is small on
+ * purpose — an unrecognized label or unit degrades to honest free text
+ * instead of guessing a code.
  */
 
 export const LOINC_SYSTEM = "http://loinc.org";
