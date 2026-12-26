@@ -10,11 +10,11 @@
     "studio": "remotion studio entry.jsx"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.538",
-    "@remotion/cli": "4.0.538",
-    "@remotion/renderer": "4.0.538",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.538"
+    "remotion": "4.0.551"
   }
 }

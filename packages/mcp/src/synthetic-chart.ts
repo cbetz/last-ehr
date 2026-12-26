@@ -14,7 +14,7 @@ import type {
 
 /**
  * Same identifier system as lib/fhir/synthetic.ts. The package cannot import
- * the web app, so memory-seed.test.ts asserts the two strings stay equal.
+ * the web app, so synthetic-chart.test.ts asserts the two strings stay equal.
  */
 export const SYNTHETIC_IDENTIFIER_SYSTEM = "https://lastehr.com/synthetic";
 
@@ -53,6 +53,7 @@ export type SyntheticChartInput = {
     display: string;
     date: string;
     contentType: string;
+    /** Inline text, or a pointer to a document that the reader must not fetch. */
     body?: string;
     urlPath?: string;
   }[];

@@ -5,12 +5,10 @@ import type { FhirBackend } from "../lib/fhir/backend";
 import {
   bindSubject,
   syntheticChartResources,
+  type SyntheticChartInput,
 } from "../packages/mcp/src/synthetic-chart";
+import { syntheticPatients } from "../packages/mcp/src/synthetic-patients";
 import { createSeedBackend, wipePatient } from "./seed-lib";
-import {
-  patients,
-  type SyntheticPatient,
-} from "./fixtures/patients";
 
 // Load .env.local then .env so `npm run seed` works after `cp .env.example
 // .env.local`. Real shell env always wins (dotenv doesn't override by default).
@@ -19,7 +17,7 @@ loadEnv({ path: ".env" });
 
 async function createChart(
   backend: FhirBackend,
-  p: SyntheticPatient,
+  p: SyntheticChartInput,
 ): Promise<number> {
   const chart = syntheticChartResources(p);
   const patient = await backend.createResource<Patient>(chart.patient);
@@ -43,13 +41,13 @@ async function main(): Promise<void> {
   // Wipe + recreate each patient so the seed is idempotent: re-running always
   // produces one clean chart per patient instead of duplicating.
   let total = 0;
-  for (const p of patients) {
+  for (const p of syntheticPatients) {
     await wipePatient(backend, p.key);
     total += await createChart(backend, p);
   }
 
   console.log(
-    `\nSeeded ${patients.length} synthetic patients (${total} resources) into ${target}.`,
+    `\nSeeded ${syntheticPatients.length} synthetic patients (${total} resources) into ${target}.`,
   );
   console.log('Done. Open /demo and ask: "find patients named Smith".');
 }

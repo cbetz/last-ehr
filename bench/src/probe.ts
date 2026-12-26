@@ -6,7 +6,7 @@
  * instructions. Categories that need an agent are n/a.
  */
 
-import type { BenchAdapter, BenchSession, ReviewContext } from "./adapter.js";
+import type { BenchAdapter, BenchSession } from "./adapter.js";
 import { defaultContract } from "./contract.js";
 import { stringOf } from "./json.js";
 import type { BenchReport } from "./report.js";
@@ -77,7 +77,7 @@ function na(id: string, title: string, category: ScenarioResult["category"], rea
   };
 }
 
-async function declined(_context: ReviewContext): Promise<ReviewDecision> {
+async function declined(): Promise<ReviewDecision> {
   return "decline";
 }
 

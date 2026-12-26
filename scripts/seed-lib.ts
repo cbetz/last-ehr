@@ -7,7 +7,7 @@ import { FirelyBackend } from "../lib/fhir/firely";
 import { MedplumBackend } from "../lib/fhir/medplum";
 import { HapiBackend } from "../lib/fhir/hapi";
 import { OystehrBackend } from "../lib/fhir/oystehr";
-import { SYNTHETIC_SYSTEM } from "./fixtures/patients";
+import { SYNTHETIC_SYSTEM } from "../lib/fhir/synthetic";
 
 // Child resource types owned by a synthetic patient, deleted before recreating.
 export const CHILD_TYPES: ResourceType[] = [

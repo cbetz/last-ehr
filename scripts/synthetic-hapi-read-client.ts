@@ -11,12 +11,10 @@ import type {
 } from "@medplum/fhirtypes";
 
 import { SYNTHETIC_SYSTEM } from "@/lib/fhir/synthetic";
-import {
-  patients as syntheticPatients,
-  type SyntheticPatient,
-} from "@/scripts/fixtures/patients";
+import type { SyntheticChartInput } from "../packages/mcp/src/synthetic-chart.js";
+import { syntheticPatients } from "../packages/mcp/src/synthetic-patients.js";
 
-import type { MedplumReadClient } from "../packages/mcp/src/read-tools.js";
+import type { FhirReadClient } from "../packages/mcp/src/read-tools.js";
 import { HapiBackend } from "../lib/fhir/hapi";
 
 const ALLOWED_CHART_TYPES = new Set<ResourceType>([
@@ -30,12 +28,12 @@ const ALLOWED_CHART_TYPES = new Set<ResourceType>([
 
 type SyntheticPatientResource = ExtractResource<"Patient">;
 type SyntheticPatientRecord = {
-  fixture: SyntheticPatient;
+  fixture: SyntheticChartInput;
   patient: SyntheticPatientResource;
 };
 
 function fixturePatient(
-  fixture: SyntheticPatient,
+  fixture: SyntheticChartInput,
   id: string,
 ): SyntheticPatientResource {
   return {
@@ -55,7 +53,7 @@ function fixturePatient(
 function isExpectedFixtureChartResource(
   resourceType: ResourceType,
   resource: unknown,
-  fixture: SyntheticPatient,
+  fixture: SyntheticChartInput,
 ): boolean {
   switch (resourceType) {
     case "Condition": {
@@ -141,9 +139,9 @@ function chartPatientId(
  * the four fixture identifiers once and refuses patient ids or resource types
  * outside that set. It has no create or delete methods by design.
  */
-export class SyntheticHapiReadClient implements MedplumReadClient {
+export class SyntheticHapiReadClient implements FhirReadClient {
   private constructor(
-    private readonly backend: MedplumReadClient,
+    private readonly backend: FhirReadClient,
     private readonly patientsById: Map<string, SyntheticPatientRecord>,
   ) {}
 
@@ -152,7 +150,7 @@ export class SyntheticHapiReadClient implements MedplumReadClient {
   }
 
   static async fromBackend(
-    backend: MedplumReadClient,
+    backend: FhirReadClient,
   ): Promise<SyntheticHapiReadClient> {
     const resolved = await Promise.all(
       syntheticPatients.map(async (fixture) => ({
@@ -259,7 +257,3 @@ export class SyntheticHapiReadClient implements MedplumReadClient {
     );
   }
 }
-
-export const SYNTHETIC_PATIENT_KEYS = syntheticPatients.map(
-  (patient: SyntheticPatient) => patient.key,
-);

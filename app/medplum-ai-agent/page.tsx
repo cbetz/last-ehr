@@ -18,16 +18,16 @@ export default function MedplumAiAgentPage() {
     <>
       <Navbar />
       <main>
-        <article className="container max-w-3xl py-16 sm:py-24">
+        <article className="container max-w-3xl py-12 sm:py-18">
           <header>
             <p className="section-kicker">Medplum integration</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+            <h1 className="display-title mt-5">
               Connect Last EHR to your Medplum project
             </h1>
-            <p className="mt-6 text-xl leading-8 text-muted-foreground">
-              Search patients, read their charts, and propose notes, observations,
-              and follow-up tasks. Medplum stores the records and enforces access;
-              Last EHR supplies the chat interface and write approval cards.
+            <p className="mt-6 text-lg leading-8 text-muted-foreground">
+              Medplum stores the patient records and enforces access. Last lets
+              you ask about a chart and review a proposed change before sending it
+              to Medplum. Start with a synthetic test project.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demo" className={buttonVariants()}>Try the synthetic demo</Link>

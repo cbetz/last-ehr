@@ -1,10 +1,10 @@
-import type { Bundle, ExtractResource, ResourceType } from "@medplum/fhirtypes";
+import type { ResourceType } from "@medplum/fhirtypes";
 import { describe, expect, it, vi } from "vitest";
 
 import { SYNTHETIC_SYSTEM } from "@/lib/fhir/synthetic";
-import { patients } from "@/scripts/fixtures/patients";
+import { syntheticPatients as patients } from "@/packages/mcp/src/synthetic-patients";
 
-import type { MedplumReadClient } from "../packages/mcp/src/read-tools.js";
+import type { FhirReadClient } from "../packages/mcp/src/read-tools.js";
 import { callMcpTool, listMcpTools } from "../packages/mcp/src/server.js";
 import {
   createMcpDemoCommand,
@@ -43,7 +43,7 @@ function createFixtureBackend() {
   const client = {
     search: vi.fn().mockResolvedValue({ entry: [] }),
     searchResources,
-  } as unknown as MedplumReadClient;
+  } as unknown as FhirReadClient;
 
   return { client, searchResources };
 }

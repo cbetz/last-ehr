@@ -1,3 +1,4 @@
+import type { ChatMessage } from "@/app/api/chat/route";
 import { OBSERVATION_REPLACES_EXTENSION } from "@/lib/fhir/vitals";
 import {
   buildObservationApproval,
@@ -23,6 +24,7 @@ export type PendingWriteItem = {
   resourceType: string;
   fields: { label: string; value: string }[];
   preview?: unknown;
+  /** The vendor profile refused this body. Hide approval in either view. */
   blocked?: string;
   evidence?: {
     cited?: CitedEvidence[];
@@ -31,24 +33,10 @@ export type PendingWriteItem = {
   };
 };
 
-type ApprovalPart = {
-  type: string;
-  state: string;
-  toolCallId: string;
-  input: {
-    patientId: string;
-    text?: string;
-    label?: string;
-    value?: number;
-    unit?: string;
-    encounter?: string;
-    performer?: string;
-    supersedes?: string;
-    description?: string;
-    dueDate?: string;
-  };
-  approval: { id: string };
-};
+type ApprovalPart = Extract<
+  ChatMessage["parts"][number],
+  { type: `tool-${DemoWriteTool}`; state: "approval-requested" }
+>;
 
 function isApprovalPart(part: unknown): part is ApprovalPart {
   if (!part || typeof part !== "object") return false;
@@ -63,32 +51,30 @@ function isApprovalPart(part: unknown): part is ApprovalPart {
   );
 }
 
-function toolOf(type: string): DemoWriteTool {
-  return type.slice("tool-".length) as DemoWriteTool;
-}
-
 export function pendingWriteItem(
   part: ApprovalPart,
   vendor: VendorWriteContext | null,
   evidence: PendingWriteItem["evidence"],
 ): PendingWriteItem {
-  const tool = toolOf(part.type);
   const patientId = part.input.patientId;
+  const common = {
+    approvalId: part.approval.id,
+    toolCallId: part.toolCallId,
+    patientId,
+    evidence,
+  };
   const blocked = vendorBlocksTool(vendor?.profile, "other");
-  if (tool === "add_note") {
+  if (part.type === "tool-add_note") {
     return {
-      approvalId: part.approval.id,
-      toolCallId: part.toolCallId,
-      tool,
-      patientId,
+      ...common,
+      tool: "add_note",
       title: "Add this note to the chart?",
       resourceType: "Communication",
       fields: [
         { label: "Patient", value: `Patient/${patientId}` },
-        { label: "Note", value: part.input.text ?? "" },
+        { label: "Note", value: part.input.text },
       ],
       blocked,
-      evidence,
       preview: blocked
         ? undefined
         : {
@@ -96,45 +82,41 @@ export function pendingWriteItem(
             status: "completed",
             subject: { reference: `Patient/${patientId}` },
             sent: "<server time when approved>",
-            payload: [{ contentString: part.input.text ?? "" }],
+            payload: [{ contentString: part.input.text }],
           },
     };
   }
-  if (tool === "record_observation") {
+  if (part.type === "tool-record_observation") {
     const approval = buildObservationApproval({
       patientId,
-      label: part.input.label ?? "",
-      value: part.input.value ?? 0,
-      unit: part.input.unit ?? "",
+      label: part.input.label,
+      value: part.input.value,
+      unit: part.input.unit,
       encounter: part.input.encounter,
       performer: part.input.performer,
       vendor,
     });
     return {
-      approvalId: part.approval.id,
-      toolCallId: part.toolCallId,
-      tool,
-      patientId,
+      ...common,
+      tool: "record_observation",
       title: "Record this observation?",
       resourceType: "Observation",
       fields: approval.fields,
       preview: approval.preview,
       blocked: approval.blocked,
-      evidence,
     };
   }
-  if (tool === "record_superseding_observation") {
+  if (part.type === "tool-record_superseding_observation") {
     return {
-      approvalId: part.approval.id,
-      toolCallId: part.toolCallId,
-      tool,
-      patientId,
+      ...common,
+      tool: "record_superseding_observation",
       title: "File a superseding observation?",
       resourceType: "Observation",
       fields: [
         { label: "Patient", value: `Patient/${patientId}` },
-        { label: "Supersedes", value: `Observation/${part.input.supersedes ?? ""}` },
-        { label: "New value", value: `${part.input.value ?? ""} ${part.input.unit ?? ""}` },
+        // Show the exact reference and retention warning next to the approval controls.
+        { label: "Supersedes", value: `Observation/${part.input.supersedes}` },
+        { label: "New value", value: `${part.input.value} ${part.input.unit}` },
         {
           label: "Note",
           value:
@@ -142,7 +124,6 @@ export function pendingWriteItem(
         },
       ],
       blocked,
-      evidence,
       preview: blocked
         ? undefined
         : {
@@ -156,33 +137,30 @@ export function pendingWriteItem(
             extension: [
               {
                 url: OBSERVATION_REPLACES_EXTENSION,
-                valueReference: { reference: `Observation/${part.input.supersedes ?? ""}` },
+                valueReference: { reference: `Observation/${part.input.supersedes}` },
               },
             ],
           },
     };
   }
   return {
-    approvalId: part.approval.id,
-    toolCallId: part.toolCallId,
+    ...common,
     tool: "create_task",
-    patientId,
     title: "Create this task?",
     resourceType: "Task",
     fields: [
       { label: "Patient", value: `Patient/${patientId}` },
-      { label: "Task", value: part.input.description ?? "" },
+      { label: "Task", value: part.input.description },
       ...(part.input.dueDate ? [{ label: "Due", value: part.input.dueDate }] : []),
     ],
     blocked,
-    evidence,
     preview: blocked
       ? undefined
       : {
           resourceType: "Task",
           status: "requested",
           intent: "order",
-          description: part.input.description ?? "",
+          description: part.input.description,
           for: { reference: `Patient/${patientId}` },
           authoredOn: "<server time when approved>",
           ...(part.input.dueDate

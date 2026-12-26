@@ -9,9 +9,7 @@
 
 **Status: early / alpha.** Synthetic data only. This is not a clinical or compliance claim. License: [Apache-2.0](./LICENSE).
 
-**Read the chart broadly. Write only what a human approved.**
-
-Agents read freely; every write waits for human approval.
+Last EHR gives AI assistants tools to read FHIR patient charts and propose notes, measurements and follow-up tasks. You review each change before it’s saved.
 
 [![90-second synthetic walkthrough: approve one write, then decline the next](https://www.lastehr.com/demo/approve-and-decline.jpg)](https://www.lastehr.com/demo/approve-and-decline.mp4)
 
@@ -321,10 +319,10 @@ Next.js 15 (App Router) + React 19. The agent lives in `app/api/chat/route.ts` (
 ```mermaid
 flowchart LR
     B["Browser chat"] --> A["/api/chat<br/>streamText + FHIR tools"]
-    A -- "reads<br/>search_patients, show_patient_info, read_chart_section" --> M[("Your FHIR backend<br/>(Medplum, HAPI, Firely, Aidbox, Oystehr)")]
+    A -- "reads<br/>search_patients, show_patient_info, read_chart_section, read_document" --> M[("Your FHIR backend<br/>(Medplum, HAPI, Firely, Aidbox, Oystehr)")]
     A -- "writes<br/>add_note, record_observation,<br/>record_superseding_observation, create_task" --> C{"Approval card"}
     C -- "Approve & save" --> M
-    C -- "Cancel" --> N["Nothing saved"]
+    C -- "Cancel" --> N["No chart entry"]
     M -. "Authenticated calls use the signed-in user,<br/>bounded by your AccessPolicy.<br/>Chart context reaches the configured model." .-> A
 ```
 
@@ -364,7 +362,7 @@ At minimum set, in `.env.local`:
 - `NEXT_PUBLIC_MEDPLUM_BASE_URL` / `MEDPLUM_BASE_URL` if you're pointing at your own Medplum (leave blank to use Medplum's hosted API);
 - `MEDPLUM_CLIENT_ID` + `MEDPLUM_CLIENT_SECRET` (a Medplum [ClientApplication](https://www.medplum.com/docs/auth/methods/client-credentials)): used by `npm run seed`, and by the **no-sign-in quickstart** when you also set `NEXT_PUBLIC_QUICKSTART=true`. Or set `NEXT_PUBLIC_MEDPLUM_GOOGLE_CLIENT_ID` to sign in via Medplum's Google OAuth instead.
 
-`npm run seed` loads a small **synthetic** patient set (`scripts/fixtures/patients.ts`: four patients with conditions, medications, allergies, immunizations, and vitals/labs, two named "Smith"). It wipes and recreates those patients each run, so it is safe to re-run. Then open `/demo` and ask: *"find patients named Smith."* Use synthetic data only.
+`npm run seed` loads a small **synthetic** patient set (`packages/mcp/src/synthetic-patients.ts`: four patients with conditions, medications, allergies, immunizations, and vitals/labs, two named "Smith"). It wipes and recreates those patients each run, so it is safe to re-run. Then open `/demo` and ask: *"find patients named Smith."* Use synthetic data only.
 
 **Local FHIR stack, no Medplum account or model key:** the repo ships a Docker
 Compose stack with HAPI FHIR and Postgres, plus an explicit scripted
@@ -497,21 +495,21 @@ normal model account and may transmit the synthetic tool output to that model.
 
 ## FAQ
 
-### How do I connect Claude/Cursor to a FHIR server?
+### How do I try Last with Claude Code or Cursor?
 
-Run npx -y @lastehr/mcp init --client claude-code, or npx -y @lastehr/mcp init --client cursor. The Claude Code command prints a claude mcp add line. The Cursor command prints JSON for ~/.cursor/mcp.json or .cursor/mcp.json, including type stdio. Point that server at a FHIR backend you operate: a Medplum access token (MEDPLUM_ACCESS_TOKEN), or MEDPLUM_CLIENT_ID and MEDPLUM_CLIENT_SECRET, or this repository's local HAPI stack with FHIR_BACKEND=hapi and FHIR_BASE_URL such as http://localhost:8080/fhir. Claude or Cursor supplies the model. The MCP server talks to the FHIR server. Start with synthetic records. Setup: https://www.lastehr.com/docs/mcp
+Run npx -y @lastehr/mcp init --demo --client claude-code or replace claude-code with cursor. Follow the printed instructions to connect the client. It supplies the model. Last supplies four synthetic charts in memory.
 
-### Can an AI agent write to Epic?
+### Can Last write to Epic?
 
-Only the public Epic FHIR sandbox, and only with the experimental adapter flag LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1. The MCP package selects that sandbox with LASTEHR_BACKEND=epic. The web app selects it with FHIR_BACKEND=epic and the same flag. A write still waits for a person to approve it. The sandbox does not support delete, so an approved Observation stays on that shared sandbox. This is not a connection to a production Epic system. Setup: https://github.com/cbetz/last-ehr/blob/main/docs/adapters/epic-cerner.md
+Only in the public Epic FHIR sandbox with the experimental adapter enabled. An approved test measurement stays on that shared sandbox because it does not support deletion. Last has no production Epic integration.
 
-### How does human approval of agent writes work?
+### Who approves a chart change?
 
-Writes are off until LASTEHR_MCP_WRITES=proposal. That profile can create a note (Communication), a measurement or a linked correction (Observation), or a follow-up task (Task). Each write pauses until a person approves it in a client that supports MCP elicitation. Approve sends that proposal to the FHIR server. Cancel, or no answer, saves nothing. A client that cannot show the prompt is not offered the write tools. The web app shows the same decision on an approval card. When several proposals are waiting, the web app lists them together: the reviewer decides each one, and submit saves only the ones they approved. Undecided proposals stay pending. There is no approve-all. On the MCP server, `holdForReview: true` holds a proposal for that same batch review. The FHIR server can still reject the write. Approving saves the proposal. It does not review the proposal for clinical correctness.
+In the web app, you review each proposal and choose whether to save it. The MCP server relies on a compatible client to ask for your decision. Canceling keeps the entry off the chart. The backend can still reject an approved change. The separate Work pilot requires a signed-in reviewer.
 
-### Does it use real patient data?
+### Can I use real patient records?
 
-No. The public demo and the local HAPI walkthrough use synthetic patients. The Epic and Oracle Health paths use those vendors' public sandboxes and their synthetic sandbox patients. Do not point this alpha software at real patient records while you are evaluating it.
+Use synthetic records only. The public demo and local walkthrough use invented patients. If you connect an external model, it can receive chart context before you review a proposed change.
 
 A comparison of other open-source FHIR MCP servers is at
 https://www.lastehr.com/compare/fhir-mcp-servers

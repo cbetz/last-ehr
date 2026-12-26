@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolResultSchema, ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { loadMcpConfig } from "./config.js";
 import { runDoctor } from "./doctor.js";
@@ -78,8 +78,11 @@ function recordingFetch(bodyFor: (url: string) => unknown = () => patientBundle(
   return { calls, fetchFn: fetchFn as typeof globalThis.fetch };
 }
 
-function toolText(result: { content?: Array<{ text?: string }> }): string {
-  return result.content?.map((item) => item.text ?? "").join("\n") ?? "";
+function toolText(result: unknown): string {
+  return CallToolResultSchema.parse(result).content
+    .filter((item) => item.type === "text")
+    .map((item) => item.text)
+    .join("\n");
 }
 
 afterEach(() => {

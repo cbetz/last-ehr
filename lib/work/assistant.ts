@@ -3,7 +3,7 @@ import { chmodSync, lstatSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { ToolLoopAgent, stepCountIs, tool, type LanguageModel } from "ai";
+import { ToolChoiceViolationError, ToolLoopAgent, stepCountIs, tool, type LanguageModel } from "ai";
 import { z } from "zod";
 
 import { DurableWorkService, WorkError, type FollowUpInput, type WorkActor, type WorkJob, type WorkState } from "./service";
@@ -277,8 +277,13 @@ You cannot approve proposals or save FHIR resources. The reviewer owns approval.
       });
       await Promise.race([agent.generate({ prompt: this.row(id).prompt, abortSignal: controller.signal }), timeout, aborted]);
       if (!this.row(id).job_id && this.row(id).state === "generating") failureCode = failureCode === "model_failed" ? "proposal_missing" : failureCode;
-    } catch { /* Only fixed, safe status codes are exposed; provider diagnostics may contain secrets. */ }
-    finally {
+    } catch (error) {
+      // The SDK can reject a text-only response before generate returns.
+      // Keep provider diagnostics private and preserve more specific tool failures.
+      if (failureCode === "model_failed" && ToolChoiceViolationError.isInstance(error)) {
+        failureCode = "proposal_missing";
+      }
+    } finally {
       if (timer) clearTimeout(timer);
       if (abortListener) controller.signal.removeEventListener("abort", abortListener);
     }

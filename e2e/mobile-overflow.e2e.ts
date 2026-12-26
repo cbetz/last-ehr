@@ -1,25 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-// A phone must never scroll sideways. This regressed once already: the
-// homepage's MCP and hero cards hold `<pre>` blocks whose command lines cannot
-// wrap, and their grids declared columns only at the `sm:` breakpoint. Below
-// that the single column is `auto`, whose minimum is min-content, so the
-// unbreakable line set the column to 456px on a 390px screen and pushed the
-// whole document sideways — the header, headings, and every section shifted
-// off the left edge together.
-//
-// The `overflow-x: auto` already on those `<pre>` elements did not help,
-// because a scroll container only scrolls once something squeezes it.
-//
-// Asserted against the document rather than against CSS classes: this is the
-// invariant, and it holds however the layout is expressed.
-
-const PHONE = { width: 390, height: 844 };
+// Code samples and tables can scroll inside the page, never the whole document.
+const PHONE = { width: 320, height: 720 };
 
 // Public pages that carry wide, unbreakable content: shell commands, code
 // samples, and wide tables.
 const pages = [
   { path: "/", name: "homepage" },
+  { path: "/docs", name: "docs index" },
+  { path: "/benchmark", name: "benchmark" },
+  { path: "/roadmap", name: "roadmap" },
+  { path: "/compare/fhir-mcp-servers", name: "comparison" },
   { path: "/demo", name: "demo" },
   { path: "/docs/fhir-coverage", name: "coverage doc (wide tables)" },
   { path: "/docs/mcp", name: "MCP doc (shell commands)" },

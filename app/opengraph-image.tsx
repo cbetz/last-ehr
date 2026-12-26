@@ -16,9 +16,9 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 64,
-          background: "#101219",
-          color: "#f5f2ea",
-          border: "18px solid #101219",
+          background: "#faf9f5",
+          color: "#101832",
+          border: "18px solid #faf9f5",
         }}
       >
         <div
@@ -26,7 +26,7 @@ export default function Image() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderBottom: "1px solid #3a4050",
+            borderBottom: "1px solid #d4d6df",
             paddingBottom: 22,
           }}
         >
@@ -37,7 +37,7 @@ export default function Image() {
               height="38"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#596ef5"
+              stroke="#193ede"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -46,20 +46,20 @@ export default function Image() {
               <path d="M17 6v12" />
             </svg>
             <div style={{ display: "flex", fontSize: 28, fontWeight: 700 }}>
-              Last<span style={{ color: "#8ea0ff" }}>EHR</span>
+              Last EHR
             </div>
           </div>
-          <div style={{ display: "flex", fontSize: 16, color: "#aab3c8", letterSpacing: 1.5 }}>
+          <div style={{ display: "flex", fontSize: 16, color: "#545d76", letterSpacing: 1.5 }}>
             OPEN SOURCE · ALPHA
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 960 }}>
           <div style={{ display: "flex", fontSize: 72, fontWeight: 700, lineHeight: 1, letterSpacing: -3 }}>
-            AI tools for
+            You decide what
           </div>
-          <div style={{ display: "flex", marginTop: 8, fontSize: 72, fontWeight: 700, lineHeight: 1, letterSpacing: -3, color: "#8ea0ff" }}>
-            FHIR patient charts
+          <div style={{ display: "flex", marginTop: 8, fontSize: 72, fontWeight: 700, lineHeight: 1, letterSpacing: -3, color: "#193ede" }}>
+            goes in the chart.
           </div>
         </div>
 
@@ -68,14 +68,14 @@ export default function Image() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid #3a4050",
+            borderTop: "1px solid #d4d6df",
             paddingTop: 22,
-            color: "#c5ccdb",
+            color: "#545d76",
             fontSize: 22,
           }}
         >
-          <span>Read the chart. Review the change.</span>
-          <span style={{ color: "#8ea0ff" }}>lastehr.com</span>
+          <span>AI tools for FHIR patient charts</span>
+          <span style={{ color: "#193ede" }}>lastehr.com</span>
         </div>
       </div>
     ),

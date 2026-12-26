@@ -34,6 +34,12 @@ describe("tool catalog", () => {
     expect(new Set(described).size).toBe(described.length);
   });
 
+  it("splits the tool count into reads and proposals without a remainder", () => {
+    expect(READ_TOOLS.length + PROPOSAL_TOOLS.length).toBe(TOOL_CATALOG.length);
+    expect(READ_TOOLS.length).toBeGreaterThan(0);
+    expect(PROPOSAL_TOOLS.length).toBeGreaterThan(0);
+  });
+
   it("classifies every MCP write tool as a proposal, never a read", () => {
     // A write mislabeled "read" in the manifest would advertise the exact
     // safety property this project exists to make legible.

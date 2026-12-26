@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInForm } from "@/components/medplum/auth/SignInForm";
+import { GoogleSignIn } from "@/components/demo/google-sign-in";
 import { SignupForm } from "@/components/SignupForm";
 import {
   Card,
@@ -17,11 +17,9 @@ export function DemoGate() {
   return (
     <div className="container flex flex-1 flex-col items-center gap-6 py-12 md:py-16">
       <div className="max-w-md space-y-2 text-center">
-        <h1 className="text-3xl font-bold">Try the live demo</h1>
+        <h1 className="section-heading">Try the demo</h1>
         <p className="text-muted-foreground">
-          An interactive AI assistant connected to a live{" "}
-          <span className="font-medium text-foreground">Medplum</span> headless
-          EHR. Look up patients and view charts in plain language.
+          Search a synthetic Medplum project and review a proposed entry before saving it.
         </p>
       </div>
 
@@ -29,21 +27,12 @@ export function DemoGate() {
         <CardHeader className="text-center">
           <CardTitle>Sign in with Medplum</CardTitle>
           <CardDescription>
-            The demo authenticates against your{" "}
-            <a
-              href="https://www.medplum.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              Medplum
-            </a>{" "}
-            account to securely access patient data.
+            Use the Google account linked to your Medplum test project.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {googleClientId ? (
-            <SignInForm googleClientId={googleClientId} disableEmailAuth />
+            <GoogleSignIn googleClientId={googleClientId} />
           ) : (
             <Alert variant="destructive">
               <AlertTitle>Sign-in isn’t configured</AlertTitle>

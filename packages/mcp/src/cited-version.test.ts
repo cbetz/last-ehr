@@ -9,6 +9,7 @@ function observation(versionId: string) {
     resourceType: "Observation" as const,
     id: "hr-1",
     status: "final" as const,
+    code: { text: "Heart rate" },
     meta: { versionId },
   };
 }

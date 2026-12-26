@@ -48,14 +48,7 @@ export function BatchReview({
             return (
               <ConfirmWrite
                 key={item.approvalId}
-                title={item.title}
-                resourceType={item.resourceType}
-                fields={item.fields}
-                preview={item.preview}
-                evidence={item.evidence}
-                blocked={item.blocked}
-                onApprove={() => {}}
-                onCancel={() => {}}
+                {...item}
                 actions={
                   <div className="flex justify-end gap-2">
                     <Button

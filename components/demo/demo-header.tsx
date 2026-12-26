@@ -41,7 +41,7 @@ export function DemoHeader() {
           <BrandMark className="shrink-0" />
           {/* min-w-0 + truncate: on a narrow screen the pill ellipsizes
               instead of wrapping or pushing the header into overflow. */}
-          <span className="min-w-0 truncate rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <span className="hidden min-w-0 truncate border-l pl-3 text-sm text-muted-foreground sm:block">
             {scriptedDemo
               ? "Scripted local demo"
               : pickedLabel
@@ -63,9 +63,6 @@ export function DemoHeader() {
             className="hidden sm:inline-flex"
           >
             <Link href="/docs">Docs</Link>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/">Back to site</Link>
           </Button>
           <ModeToggle />
         </div>

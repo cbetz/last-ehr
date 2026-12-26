@@ -5,7 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import {
   createReadTools,
   type McpReadTool,
-  type MedplumReadClient,
+  type FhirReadClient,
 } from "../packages/mcp/src/read-tools.js";
 import { createMcpServer } from "../packages/mcp/src/server.js";
 import { SyntheticHapiReadClient } from "./synthetic-hapi-read-client";
@@ -58,7 +58,7 @@ export function assertLocalHapiMcpUrl(value: string): string {
  */
 const LOCAL_LAB_TOOLS = new Set(["search_patients", "show_patient_info"]);
 
-function createSyntheticLabTools(client: MedplumReadClient): McpReadTool[] {
+function createSyntheticLabTools(client: FhirReadClient): McpReadTool[] {
   return createReadTools(client)
     .filter((tool) => LOCAL_LAB_TOOLS.has(tool.name))
     .map((tool) => ({
@@ -72,7 +72,7 @@ function createSyntheticLabTools(client: MedplumReadClient): McpReadTool[] {
 
 export type McpDemoServerOptions = {
   /** Injectable only for Docker-free protocol tests. */
-  client?: MedplumReadClient;
+  client?: FhirReadClient;
   /** Kept loopback-only even when called outside the CLI. */
   baseUrl?: string;
 };

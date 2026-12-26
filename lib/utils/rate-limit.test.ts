@@ -1,8 +1,17 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterAll, describe, it, expect, vi } from "vitest";
 
-// No UPSTASH_* env in the test environment, so this exercises the in-memory
-// fallback path.
 import { checkRateLimit, getClientIp } from "@/lib/utils/rate-limit";
+
+// Check the defaults even when the browser harness raises the per-IP limit.
+// Never send test requests to an operator's configured Redis instance.
+vi.hoisted(() => {
+  for (const key of [
+    "RATE_LIMIT_PER_IP_MAX", "RATE_LIMIT_GLOBAL_MAX", "RATE_LIMIT_TRUST_PROXY",
+    "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN",
+  ]) vi.stubEnv(key, undefined);
+});
+
+afterAll(() => vi.unstubAllEnvs());
 
 describe("rate limiter (in-memory fallback)", () => {
   it("allows requests up to the per-IP limit, then blocks", async () => {

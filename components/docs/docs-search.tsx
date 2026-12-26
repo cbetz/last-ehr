@@ -6,11 +6,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getDocHref, type DocsSearchEntry } from "@/lib/docs/registry";
 
-type DocsSearchProps = {
-  docs: readonly DocsSearchEntry[];
-};
+// Fetch the shared static index on demand. Queries never leave the browser.
+let index: Promise<DocsSearchEntry[]> | undefined;
 
-export function DocsSearch({ docs }: DocsSearchProps) {
+function loadIndex() {
+  return index ??= fetch("/docs/search-index.json")
+    .then((response) => {
+      if (!response.ok) throw new Error("Search unavailable");
+      return response.json();
+    })
+    .catch((error) => {
+      index = undefined;
+      throw error;
+    });
+}
+
+export function DocsSearch() {
+  const [docs, setDocs] = useState<DocsSearchEntry[]>();
+  const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
 
@@ -28,7 +41,7 @@ export function DocsSearch({ docs }: DocsSearchProps) {
 
   const matches = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) {
+    if (!docs || !normalizedQuery) {
       return [];
     }
 
@@ -48,6 +61,7 @@ export function DocsSearch({ docs }: DocsSearchProps) {
           .toLowerCase();
         return queryTerms.every((term) => searchableText.includes(term));
       })
+      .sort((a, b) => Number(b.title.toLowerCase().includes(normalizedQuery)) - Number(a.title.toLowerCase().includes(normalizedQuery)))
       .slice(0, 6);
   }, [docs, query]);
 
@@ -65,6 +79,11 @@ export function DocsSearch({ docs }: DocsSearchProps) {
           id="docs-search"
           type="search"
           value={query}
+          onFocus={() => {
+            if (docs) return;
+            setFailed(false);
+            loadIndex().then(setDocs, () => setFailed(true));
+          }}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -72,7 +91,7 @@ export function DocsSearch({ docs }: DocsSearchProps) {
               inputRef.current?.blur();
             }
           }}
-          placeholder="Find a guide, backend, or boundary"
+          placeholder="Search guides and integrations"
           className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           autoComplete="off"
         />
@@ -82,8 +101,12 @@ export function DocsSearch({ docs }: DocsSearchProps) {
       </div>
 
       {hasQuery ? (
-        <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-lg border border-border bg-popover p-1.5 shadow-xl">
-          {matches.length > 0 ? (
+        <div className="absolute z-30 mt-2 max-h-[60dvh] w-full overflow-y-auto rounded-lg border border-border bg-popover p-1.5 shadow-xl">
+          {!docs ? (
+            <p role="status" className="px-3 py-4 text-sm">
+              {failed ? "Couldn’t load search. Focus the search field to retry." : "Loading guides…"}
+            </p>
+          ) : matches.length > 0 ? (
             <ul aria-label="Documentation search results" className="space-y-1">
               {matches.map((doc) => (
                 <li key={doc.slug}>

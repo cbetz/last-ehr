@@ -26,15 +26,11 @@ type HintStream = {
   write: (chunk: string) => unknown;
 };
 
-function optedOut(env: NodeJS.ProcessEnv): boolean {
-  return env.LASTEHR_NO_STAR_HINT === "1";
-}
-
 export function writeStarHint(
-  env: NodeJS.ProcessEnv,
+  env: Readonly<Record<string, string | undefined>>,
   stderr: HintStream = process.stderr,
 ): void {
-  if (shown || optedOut(env) || stderr.isTTY !== true) return;
+  if (shown || env.LASTEHR_NO_STAR_HINT === "1" || stderr.isTTY !== true) return;
   shown = true;
   stderr.write(`${STAR_HINT}\n`);
 }

@@ -1,7 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { JsonLd } from "@/components/json-ld";
+
+const sans = localFont({
+  src: "./fonts/dm-sans-normal.woff2",
+  variable: "--dm-sans",
+  weight: "100 1000",
+});
+
+const serif = localFont({
+  src: [
+    { path: "./fonts/newsreader-normal.woff2", style: "normal", weight: "200 800" },
+    { path: "./fonts/newsreader-italic.woff2", style: "italic", weight: "200 800" },
+  ],
+  variable: "--newsreader",
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.lastehr.com"),
@@ -12,24 +29,6 @@ export const metadata: Metadata = {
   description:
     "Open-source AI tools to read FHIR patient charts and propose notes, observations, and tasks. Review each write before it saves. Web app and MCP server.",
   applicationName: "Last EHR",
-  keywords: [
-    "EHR",
-    "EMR",
-    "Electronic Health Record",
-    "FHIR",
-    "AI agent EHR",
-    "FHIR AI agent",
-    "Medplum",
-    "headless EHR",
-    "headless EMR",
-    "healthcare AI agents",
-    "open source EHR tools",
-    "MCP FHIR",
-    "FHIR agent safety eval",
-    "approval gated AI",
-    "FHIR agent write protocol",
-    "agent conformance suite",
-  ],
   alternates: {
     canonical: "/",
   },
@@ -65,7 +64,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5ef" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f5" },
     { media: "(prefers-color-scheme: dark)", color: "#101219" },
   ],
   colorScheme: "light dark",
@@ -77,12 +76,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">
         <JsonLd />
         <Providers
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >

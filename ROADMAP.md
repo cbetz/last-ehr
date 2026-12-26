@@ -43,7 +43,7 @@ answering that argument, not just adding a parameter.
 - Keep the hosted demo no-signup and synthetic-data only.
 - Make the first demo path reach the approval gate in one click.
 - Keep the HAPI FHIR local path working end to end.
-- Add Docker packaging so a full local stack is repeatable.
+- Keep the packaged Docker demo in sync with the local quickstart.
 - Track where evaluators drop off: demo start, first tool call, first approval,
   local quickstart, and GitHub/docs handoff.
 
@@ -119,20 +119,17 @@ fresh process for the verified FHIR receipt; the
 [acceptance record](./docs/evidence/work-mcp-2026-10-23.md) distinguishes that
 native-client run from deterministic automated checks.
 
-Next for this path:
+The [hosted synthetic Work service](./docs/hosted-work.md) adds authenticated
+HTTP MCP and a separate OIDC reviewer on a single replica. In the
+[Grok Bot pilot](./docs/grok-bot.md), the assistant drafted a follow-up,
+a human approved it in Last and the assistant retrieved the verified receipt.
+That test covered one configuration. Token renewal remains unverified.
 
-- The [hosted synthetic Work service](./docs/hosted-work.md) adds authenticated
-  HTTP MCP and a separate OIDC reviewer inbox on a persistent, single-replica
-  deployment. Configure the actual host and identity provider, then record a
-  real Grok Bot acceptance before making a client-compatibility claim.
-
-- Verify additional external clients individually and publish reproducible
-  synthetic setup and outcome evidence.
-- Recruit five evaluators and measure setup completion and the first approved
-  Task; use their failures to prioritize the hosted pilot.
-- Add authenticated reviewer identities, scoped Medplum access, and the
-  operating controls needed for a hosted pilot before considering clinical
-  data or broader work types.
+The next proposed experiment asks who took responsibility after the save.
+Try a synthetic handoff in a receiving team's existing queue, verify the
+difference between assignment and explicit acceptance, then check what
+a second authorized assistant can recover. Keep clinical data out of the
+experiment. See the [public roadmap](https://www.lastehr.com/roadmap) for the proposed workflow.
 
 ### 5. More useful clinical tools
 
@@ -142,7 +139,7 @@ demo features:
 
 - Task creation is shipped; task assignment remains ahead
 - Encounter-scoped notes
-- Better Observation coding and unit normalization — done for vitals (LOINC + UCUM from a pinned table, `lib/fhir/vitals.ts`); laboratory results and medication/condition coding remain
+- Better Observation coding and unit normalization — done for vitals (LOINC + UCUM from a pinned table, `packages/mcp/src/vitals.ts`); laboratory results and medication/condition coding remain
 - Condition/MedicationRequest write experiments behind stricter gates
 
 Shipped: `read_chart_section`, one policy-checked bounded read tool

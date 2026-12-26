@@ -28,13 +28,12 @@ export function Faq({
   };
 
   return (
-    <section id={id} className="border-b marketing-rule">
-      <div className="container py-16 sm:py-20">
-        <p className="section-kicker">FAQ</p>
-        <h2 className="mt-4 max-w-3xl text-3xl font-semibold tracking-[-0.045em] sm:text-4xl">
+    <section id={id} className="border-b">
+      <div className="container grid gap-8 py-14 md:grid-cols-[1fr_1.6fr] sm:py-18">
+        <h2 className="section-heading">
           {heading}
         </h2>
-        <div className="mt-8 max-w-3xl divide-y divide-border border-y border-border">
+        <div className="divide-y border-y">
           {items.map((item) => (
             <details key={item.q} className="group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">

@@ -3,12 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BatchReview } from "@/components/chat/batch-review";
+import { ConfirmWrite } from "@/components/chat/confirm-write";
 import {
   decisionsForSubmit,
   declineAllChoices,
   pendingWritesInLastMessage,
   splitPendingParts,
 } from "@/components/chat/pending-writes";
+import { EPIC_VENDOR_PROFILE } from "@/lib/fhir/vendor-profile";
 import { NO_CITED_EVIDENCE } from "@/packages/mcp/src/proposal-evidence";
 
 const note = {
@@ -32,6 +34,78 @@ const otherPatient = {
   approval: { id: "approval-other" },
   input: { patientId: "john", text: "Left unset." },
 };
+
+const observation = {
+  type: "tool-record_observation",
+  state: "approval-requested",
+  toolCallId: "call-pulse",
+  approval: { id: "approval-pulse" },
+  input: { patientId: "maria", label: "Heart rate", value: 88, unit: "bpm" },
+};
+
+const correction = {
+  type: "tool-record_superseding_observation",
+  state: "approval-requested",
+  toolCallId: "call-correction",
+  approval: { id: "approval-correction" },
+  input: { patientId: "maria", supersedes: "pulse-1", value: 82, unit: "bpm" },
+};
+
+describe("write previews", () => {
+  it("keeps the selected patient, corrected record and evidence with each decision", () => {
+    const [pulse, replacement] = pendingWritesInLastMessage(
+      [{ role: "assistant", parts: [observation, correction] }],
+      null,
+      (_, id) => id === correction.toolCallId
+        ? { cited: [{ reference: "Observation/pulse-1" }] }
+        : { cited: [] },
+    );
+    expect(pulse).toMatchObject({
+      approvalId: observation.approval.id,
+      tool: "record_observation",
+      evidence: { cited: [] },
+      preview: {
+        subject: { reference: "Patient/maria" },
+        valueQuantity: { value: 88, unit: "bpm", code: "/min" },
+      },
+    });
+    expect(replacement).toMatchObject({
+      approvalId: correction.approval.id,
+      tool: "record_superseding_observation",
+      evidence: { cited: [{ reference: "Observation/pulse-1" }] },
+      preview: {
+        valueQuantity: { value: 82, unit: "bpm" },
+        extension: [{ valueReference: { reference: "Observation/pulse-1" } }],
+      },
+    });
+    const html = renderToStaticMarkup(
+      <ConfirmWrite {...replacement} onApprove={() => {}} onCancel={() => {}} />,
+    );
+    expect(html).toContain("Observation/pulse-1");
+    expect(html).toContain("82 bpm");
+    expect(html).toContain("earlier entry stays on the chart");
+  });
+
+  it("hides approval for unsupported sandbox writes in either view", () => {
+    const items = pendingWritesInLastMessage(
+      [{ role: "assistant", parts: [note, task, correction, observation] }],
+      { profile: EPIC_VENDOR_PROFILE },
+      () => undefined,
+    );
+    // Epic also requires an encounter for the otherwise supported observation.
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      expect(item.blocked).toBeTruthy();
+      expect(item.preview).toBeUndefined();
+      const html = renderToStaticMarkup(
+        <ConfirmWrite {...item} onApprove={() => {}} onCancel={() => {}} />,
+      );
+      expect(html).not.toContain("Approve");
+    }
+    const batch = renderToStaticMarkup(<BatchReview items={items} onSubmit={() => {}} />);
+    expect(batch).not.toContain("Approve");
+  });
+});
 
 describe("batch review decisions", () => {
   const items = pendingWritesInLastMessage(

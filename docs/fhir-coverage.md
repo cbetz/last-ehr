@@ -136,7 +136,7 @@ those tools deliberately have no superseding variant rather than a
 homegrown link.
 
 `record_observation` codes its writes from a pinned local table
-([`lib/fhir/vitals.ts`](https://github.com/cbetz/last-ehr/blob/main/lib/fhir/vitals.ts)):
+([`packages/mcp/src/vitals.ts`](https://github.com/cbetz/last-ehr/blob/main/packages/mcp/src/vitals.ts)):
 a recognized vital gains a LOINC `coding` and the `vital-signs` category —
 both required by US Core Vital Signs — and `valueQuantity.system`/`code` are
 set only when the unit resolves to a real UCUM code. An unrecognized label
@@ -208,7 +208,7 @@ server. Probed on the repository's HAPI stack, it does not hold up:
   system" manufactures exactly the false negative this page keeps closing.
 
 So a measurement name resolves through the same pinned table
-[`lib/fhir/vitals.ts`](https://github.com/cbetz/last-ehr/blob/main/lib/fhir/vitals.ts)
+[`packages/mcp/src/vitals.ts`](https://github.com/cbetz/last-ehr/blob/main/packages/mcp/src/vitals.ts)
 that `record_observation` codes writes with. A read and a write therefore mean
 the same thing by one label — asserted by test — and the read path gains no
 network dependency and no server capability requirement.

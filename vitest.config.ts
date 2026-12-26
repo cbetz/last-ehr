@@ -1,8 +1,7 @@
 import { defineConfig } from "vitest/config";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  resolve: { tsconfigPaths: true },
   // tsconfig keeps jsx: "preserve" for Next's own compiler, which vitest
   // cannot execute. Transform JSX here so component markup can be asserted on
   // (see components/demo/assistant-markdown.test.tsx) without adding jsdom:

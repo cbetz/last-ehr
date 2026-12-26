@@ -1,4 +1,4 @@
-import type { ExtractResource, Resource, ResourceType } from "@medplum/fhirtypes";
+import type { Resource, ResourceType } from "@medplum/fhirtypes";
 
 import { evidenceVersion, type EvidenceVersion } from "./evidence-version.js";
 import { RESOURCE_REFERENCE, type SessionReadLog } from "./proposal-evidence.js";
@@ -15,8 +15,6 @@ import { RESOURCE_REFERENCE, type SessionReadLog } from "./proposal-evidence.js"
 // confirms the row. An empty search is "not there", not a prompt to try the
 // other call.
 
-const SAFE_REFERENCE = RESOURCE_REFERENCE;
-
 export type EvidencePin = {
   reference: string;
   /** A supersession target is checked even when the agent did not cite it. */
@@ -32,14 +30,11 @@ export type EvidencePin = {
 export type EvidenceCheck = { ok: true; pins: EvidencePin[] } | { ok: false; outcome: string };
 
 type EvidenceReader = {
-  searchResources<K extends ResourceType>(
-    resourceType: K,
+  searchResources(
+    resourceType: ResourceType,
     params?: Record<string, string>,
-  ): Promise<ExtractResource<K>[]>;
-  readResource?<K extends ResourceType>(
-    resourceType: K,
-    id: string,
-  ): Promise<ExtractResource<K>>;
+  ): Promise<Resource[]>;
+  readResource?(resourceType: ResourceType, id: string): Promise<Resource>;
 };
 
 type ReadResult =
@@ -52,7 +47,7 @@ const REREAD_HINT = "Read the chart again and propose again if the write still a
 function splitReference(
   reference: string,
 ): { resourceType: ResourceType; id: string } | undefined {
-  if (!SAFE_REFERENCE.test(reference)) return undefined;
+  if (!RESOURCE_REFERENCE.test(reference)) return undefined;
   const slash = reference.indexOf("/");
   return {
     resourceType: reference.slice(0, slash) as ResourceType,
@@ -86,10 +81,6 @@ function isNotFound(error: unknown): boolean {
   );
 }
 
-function versionOf(resource: Resource): EvidenceVersion | undefined {
-  return evidenceVersion(resource);
-}
-
 async function readOne(
   client: EvidenceReader,
   resourceType: ResourceType,
@@ -99,7 +90,7 @@ async function readOne(
     const rows = await client.searchResources(resourceType, { _id: id, _count: "1" });
     const match = rows.find((row) => row.resourceType === resourceType && row.id === id);
     if (!match) return { status: "missing" };
-    const version = versionOf(match);
+    const version = evidenceVersion(match);
     return version ? { status: "found", version } : { status: "error" };
   } catch {
     // Fall through to a direct read when this client has one. An empty
@@ -111,7 +102,7 @@ async function readOne(
     if (!resource || resource.resourceType !== resourceType || resource.id !== id) {
       return { status: "missing" };
     }
-    const version = versionOf(resource);
+    const version = evidenceVersion(resource);
     return version ? { status: "found", version } : { status: "error" };
   } catch (error) {
     return isNotFound(error) ? { status: "missing" } : { status: "error" };

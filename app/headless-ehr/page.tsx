@@ -24,16 +24,16 @@ export default function HeadlessEhrPage() {
     <>
       <Navbar />
       <main>
-        <article className="container max-w-3xl py-16 sm:py-24">
+        <article className="container max-w-3xl py-12 sm:py-18">
           <header>
             <p className="section-kicker">Architecture</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+            <h1 className="display-title mt-5">
               What a headless EHR gives you
             </h1>
-            <p className="mt-6 text-xl leading-8 text-muted-foreground">
-              A headless EHR exposes clinical records through APIs so you can
-              build the interface and workflows. Last EHR connects an AI chat
-              interface to a FHIR backend you operate.
+            <p className="mt-6 text-lg leading-8 text-muted-foreground">
+              A headless EHR lets you change the software people use without
+              moving their records. With Last, an assistant can read a FHIR
+              chart and bring a proposed entry back to you for review.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demo" className={buttonVariants()}>Try the synthetic demo</Link>

@@ -6,17 +6,10 @@ import { ConfirmWrite } from "@/components/chat/confirm-write";
 import type { Observation } from "@medplum/fhirtypes";
 
 import {
-  applyVendorProfile as mcpApply,
-  EPIC_FLOWSHEET_MAPPINGS as mcpMappings,
-  ORACLE_VITAL_ALLOWLIST as mcpAllowlist,
-} from "../../packages/mcp/src/sandbox-profile";
-import {
   applyVendorProfile,
   buildObservationApproval,
-  EPIC_FLOWSHEET_MAPPINGS,
   EPIC_FLOWSHEET_SYSTEM,
   EPIC_VENDOR_PROFILE,
-  ORACLE_VITAL_ALLOWLIST,
   ORACLE_VENDOR_PROFILE,
   publicVendorWriteContext,
   VendorWriteError,
@@ -32,9 +25,6 @@ const oracleCreate = JSON.parse(
 describe("Epic vendor profile", () => {
   it("keeps a recorded successful pulse body stable", () => {
     expect(applyVendorProfile(EPIC_VENDOR_PROFILE, epicCreate)).toEqual(epicCreate);
-    expect(mcpMappings).toEqual(EPIC_FLOWSHEET_MAPPINGS);
-    expect(mcpAllowlist).toEqual(ORACLE_VITAL_ALLOWLIST);
-    expect(mcpApply(EPIC_VENDOR_PROFILE, epicCreate)).toEqual(epicCreate);
   });
 
   it("adds flowsheet code 8 beside LOINC 8867-4 and requires an encounter", () => {
@@ -159,9 +149,6 @@ describe("Oracle vendor profile", () => {
     const epic = applyVendorProfile(EPIC_VENDOR_PROFILE, heart, {
       encounter: "Encounter/eMT95RPaM-HxLc3NeIA5qlQ3",
     });
-    const mcpEpic = mcpApply(EPIC_VENDOR_PROFILE, heart, {
-      encounter: "Encounter/eMT95RPaM-HxLc3NeIA5qlQ3",
-    });
     expect(epic.valueQuantity).toMatchObject({
       value: 72,
       unit: "/min",
@@ -169,7 +156,6 @@ describe("Oracle vendor profile", () => {
       system: "http://unitsofmeasure.org",
     });
     expect(epic.valueQuantity?.unit).not.toBe("bpm");
-    expect(mcpEpic.valueQuantity).toEqual(epic.valueQuantity);
 
     const tag = [{ system: "https://lastehr.com/mcp", code: "approved-proposal" }];
     const oral: Observation = {
@@ -201,7 +187,6 @@ describe("Oracle vendor profile", () => {
       encounter: "Encounter/97954294",
     };
     const oracle = applyVendorProfile(ORACLE_VENDOR_PROFILE, oral, hints);
-    const mcpOracle = mcpApply(ORACLE_VENDOR_PROFILE, oral, hints);
     expect(oracle.valueQuantity).toMatchObject({
       value: 37,
       unit: "degC",
@@ -215,16 +200,12 @@ describe("Oracle vendor profile", () => {
     ).toBe("LA");
     expect(oracle.meta?.tag).toBeUndefined();
     expect(oracle.meta?.security?.[0]?.code).toBe("AIAST");
-    expect(mcpOracle).toEqual(oracle);
 
     const kept = applyVendorProfile(ORACLE_VENDOR_PROFILE, oral, {
       ...hints,
       includeMetaTag: true,
     });
     expect(kept.meta?.tag).toEqual(tag);
-    expect(mcpApply(ORACLE_VENDOR_PROFILE, oral, { ...hints, includeMetaTag: true }).meta?.tag).toEqual(
-      tag,
-    );
 
     const withoutEncounter = applyVendorProfile(ORACLE_VENDOR_PROFILE, oral, {
       performer: "Practitioner/12724064",

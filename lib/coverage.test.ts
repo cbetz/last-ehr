@@ -2,9 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 
 import {
   CHART_SECTION_COUNT,
-  READ_TOOL_COUNT,
-  PROPOSAL_TOOL_COUNT,
-  TOOL_COUNT,
   US_CORE_READABLE_TYPES,
   US_CORE_TYPES_COVERED,
   US_CORE_TYPES_REMAINING,
@@ -25,12 +22,6 @@ describe("published coverage numbers", () => {
     };
     const sections = schema.shape.resourceType?.options ?? [];
     expect(sections.length).toBe(CHART_SECTION_COUNT);
-  });
-
-  it("splits the tool count into reads and proposals without a remainder", () => {
-    expect(READ_TOOL_COUNT + PROPOSAL_TOOL_COUNT).toBe(TOOL_COUNT);
-    expect(READ_TOOL_COUNT).toBeGreaterThan(0);
-    expect(PROPOSAL_TOOL_COUNT).toBeGreaterThan(0);
   });
 
   it("keeps the US Core count internally consistent", () => {

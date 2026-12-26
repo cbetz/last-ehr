@@ -2,47 +2,35 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu } from "lucide-react";
 
-import { BrandMark } from "@/components/brand-mark";
-import { IconGitHub } from "@/components/ui/icons";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-
+import { BrandMark } from "./brand-mark";
 import { ModeToggle } from "./ModeToggle";
+import { IconGitHub } from "./ui/icons";
+import { Button, buttonVariants } from "./ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
 
-type NavigationItem = {
-  href: string;
-  label: string;
-};
-
-const navigation: NavigationItem[] = [
-  { href: "/#coverage", label: "What it does" },
-  { href: "/#mcp", label: "MCP" },
-  { href: "/docs", label: "Docs" },
-  { href: "/compare/fhir-mcp-servers", label: "Compare" },
-  { href: "/benchmark", label: "Benchmark" },
-  { href: "/roadmap", label: "Roadmap" },
+const navigation = [
+  ["/#safety", "How it works"],
+  ["/docs", "Docs"],
+  ["/benchmark", "Benchmark"],
+  ["/roadmap", "Roadmap"],
 ];
 
-function NavigationLink({ href, label, onClick }: NavigationItem & { onClick?: () => void }) {
-  const external = href.startsWith("http");
-
+function Links({ onClick }: { onClick?: () => void }) {
   return (
-    <Link
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer" : undefined}
-      onClick={onClick}
-      className="px-2 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-    >
-      {label}
-    </Link>
+    <>
+      {navigation.map(([href, label]) => (
+        <Link key={href} href={href} onClick={onClick} className="py-2 hover:text-primary">
+          {label}
+        </Link>
+      ))}
+      <a href="https://github.com/cbetz/last-ehr" onClick={onClick} className="inline-flex items-center gap-2 py-2 hover:text-primary">
+        <IconGitHub aria-hidden="true" />
+        GitHub
+        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+      </a>
+    </>
   );
 }
 
@@ -50,100 +38,30 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav
-      aria-label="Primary navigation"
-      className="sticky top-0 z-40 border-b marketing-rule bg-background/95 backdrop-blur-xl"
-    >
-      <div className="container flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" aria-label="Last EHR home" className="shrink-0">
+    <nav aria-label="Primary navigation" className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-md">
+      <div className="container flex h-17 items-center justify-between gap-2 sm:h-20">
+        <Link href="/" aria-label="Last EHR home" className="inline-flex">
           <BrandMark />
         </Link>
-
-        <div className="hidden items-center gap-4 lg:flex">
-          {navigation.map((item) => (
-            <NavigationLink key={item.label} {...item} />
-          ))}
+        <div className="hidden items-center gap-8 text-sm font-medium lg:flex">
+          <Links />
         </div>
-
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="flex items-center gap-1 sm:gap-3">
           <ModeToggle />
-          <Link
-            href="https://github.com/cbetz/last-ehr"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "rounded-sm px-3",
-            })}
-          >
-            <IconGitHub className="mr-2 h-4 w-4" aria-hidden="true" />
-            Star on GitHub
-          </Link>
-          <Link
-            href="/demo"
-            className={buttonVariants({
-              size: "sm",
-              className: "rounded-sm px-4",
-            })}
-          >
+          <Link href="/demo" className="hidden h-10 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/85 sm:inline-flex">
             Try the demo
           </Link>
-        </div>
-
-        <div className="flex items-center gap-1 lg:hidden">
-          <ModeToggle />
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsOpen(true)}
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setIsOpen(true)} aria-label="Open navigation menu">
+              <Menu aria-hidden="true" />
             </Button>
-            <SheetContent side="right" className="w-[min(88vw,23rem)] border-border bg-background p-6">
-              <SheetHeader className="flex-row items-center justify-between space-y-0 text-left">
-                <SheetTitle>
-                  <BrandMark />
-                </SheetTitle>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsOpen(false)}
-                  aria-label="Close navigation menu"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </Button>
+            <SheetContent aria-describedby={undefined} className="w-[min(88vw,23rem)]">
+              <SheetHeader>
+                <SheetTitle className="text-left"><BrandMark /></SheetTitle>
               </SheetHeader>
-              <div className="mt-10 grid gap-2">
-                {navigation.map((item) => (
-                  <NavigationLink
-                    key={item.label}
-                    {...item}
-                    onClick={() => setIsOpen(false)}
-                  />
-                ))}
-                <Link
-                  href="https://github.com/cbetz/last-ehr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setIsOpen(false)}
-                  className={buttonVariants({
-                    variant: "outline",
-                    className: "mt-4 rounded-sm",
-                  })}
-                >
-                  <IconGitHub className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Star on GitHub
-                </Link>
-                <Link
-                  href="/demo"
-                  onClick={() => setIsOpen(false)}
-                  className={buttonVariants({ className: "mt-3 rounded-sm" })}
-                >
+              <div className="mt-8 grid gap-3 font-medium">
+                <Links onClick={() => setIsOpen(false)} />
+                <Link href="/demo" className={buttonVariants({ className: "mt-4" })} onClick={() => setIsOpen(false)}>
                   Try the demo
                 </Link>
               </div>
