@@ -1,13 +1,6 @@
-import { READ_TOOLS, PROPOSAL_TOOLS, TOOL_CATALOG } from "./tool-catalog";
-
 /**
- * The counted claims the site makes about chart reach.
- *
- * Two kinds of number live here. The tool counts derive from
- * ./tool-catalog.ts, which lib/tool-catalog.test.ts already pins to the real
- * registrations. The section count and the US Core figures are stated, because
- * no code can derive them, so lib/coverage.test.ts pins the section count to
- * the reader's own section list and states where the rest come from.
+ * Coverage figures for the homepage. lib/coverage.test.ts checks the chart
+ * section count against the server and the US Core totals for consistency.
  *
  * docs/fhir-coverage.md stays the source of truth for the US Core numbers, and
  * it shows the method: US Core 9.0.0, 56 profiles over 27 distinct resource
@@ -32,19 +25,3 @@ export const US_CORE_TYPES_REMAINING = ["Medication", "PractitionerRole"];
  * published number or fails CI.
  */
 export const CHART_SECTION_COUNT = 23;
-
-export const TOOL_COUNT = TOOL_CATALOG.length;
-export const READ_TOOL_COUNT = READ_TOOLS.length;
-export const PROPOSAL_TOOL_COUNT = PROPOSAL_TOOLS.length;
-
-/**
- * Each rule is a test, not best-effort behavior. Every one came from a real
- * false negative found against a live FHIR server.
- */
-export const HONESTY_GUARDS = [
-  "If a read hits a result limit, the agent says so. A partial list never reads as a complete chart.",
-  "If a code filter matches nothing in a section that does hold records, the agent reports no match, not an absence.",
-  "If a section cannot apply a filter, the agent refuses it and lists the values it accepts.",
-  "If a reference lookup fails, the agent reports the failure. A missing author or encounter never reads as absent.",
-  "If a document is a scan or a PDF, the agent reports it as unread. It never reports the document as empty.",
-];

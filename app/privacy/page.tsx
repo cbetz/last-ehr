@@ -19,8 +19,8 @@ export default function PrivacyPage() {
       <Navbar />
       <main>
         <article>
-          <section className="container max-w-3xl py-16 sm:py-24">
-            <h1 className="text-4xl font-bold leading-tight md:text-5xl">
+          <section className="container max-w-3xl py-12 sm:py-18">
+            <h1 className="display-title">
               Privacy
             </h1>
             <p className="mt-6 text-xl text-muted-foreground">

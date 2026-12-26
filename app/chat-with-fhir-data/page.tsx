@@ -19,16 +19,16 @@ export default function ChatWithFhirDataPage() {
     <>
       <Navbar />
       <main>
-        <article className="container max-w-3xl py-16 sm:py-24">
+        <article className="container max-w-3xl py-12 sm:py-18">
           <header>
             <p className="section-kicker">Chart reads</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+            <h1 className="display-title mt-5">
               How the agent reads a FHIR chart
             </h1>
-            <p className="mt-6 text-xl leading-8 text-muted-foreground">
-              A chat request becomes a tool call. The tool fetches FHIR resources
-              from your backend and returns chart context for the model to use
-              in its answer.
+            <p className="mt-6 text-lg leading-8 text-muted-foreground">
+              Ask for Maria’s most recent blood pressure. The assistant needs
+              to find the right Maria, look up her measurements and tell you
+              if the server returned only part of her history.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demo" className={buttonVariants()}>Try the synthetic demo</Link>

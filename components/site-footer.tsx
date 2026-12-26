@@ -53,15 +53,15 @@ export function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t marketing-rule bg-background">
+    <footer className="bg-background">
       <div className="container grid gap-12 py-12 sm:py-16 lg:grid-cols-[1.1fr_1.9fr]">
         <div className="max-w-sm">
           <Link href="/" aria-label="Last EHR home">
             <BrandMark />
           </Link>
           <p className="mt-5 text-sm leading-6 text-muted-foreground">
-            Open-source AI tools for FHIR patient charts.
-            Read the chart and review proposed changes before they save.
+            Open-source chart tools for AI assistants.
+            Use synthetic data while evaluating Last.
           </p>
           <Link
             href="https://github.com/cbetz/last-ehr"
@@ -75,7 +75,7 @@ export function SiteFooter() {
           </Link>
         </div>
 
-        <nav aria-label="Footer" className="grid gap-8 sm:grid-cols-3">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {footerGroups.map((group) => (
             <div key={group.title}>
               <h2 className="font-mono text-[0.68rem] font-medium uppercase tracking-[0.13em] text-primary">
@@ -102,9 +102,9 @@ export function SiteFooter() {
           ))}
         </nav>
       </div>
-      <div className="container flex flex-col gap-3 border-t marketing-rule py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="container flex flex-col gap-3 border-t py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>© {year} Last EHR. Apache-2.0.</p>
-        <p>A personal open-source project. Not affiliated with Medplum or Vercel.</p>
+        <p>An independent project with no affiliation to Medplum or Vercel.</p>
         <Link
           href="/privacy"
           className="text-muted-foreground transition-colors hover:text-foreground"

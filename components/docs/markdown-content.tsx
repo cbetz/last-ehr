@@ -5,7 +5,6 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { CodeBlock } from "@/components/docs/code-block";
-import { MermaidDiagram } from "@/components/docs/mermaid-diagram";
 import { resolveDocHref } from "@/lib/docs/links";
 import {
   createHeadingIdGenerator,
@@ -51,7 +50,7 @@ export function MarkdownContent({ markdown, doc }: MarkdownContentProps) {
       return (
         <h2
           id={nextHeadingId(getText(children))}
-          className="scroll-mt-28 mt-14 text-2xl font-semibold tracking-[-0.035em] text-foreground first:mt-0 sm:text-3xl"
+          className="scroll-mt-5 mt-14 text-2xl font-semibold tracking-[-0.035em] text-foreground first:mt-0 sm:text-3xl"
           {...elementProps}
         >
           {children}
@@ -63,7 +62,7 @@ export function MarkdownContent({ markdown, doc }: MarkdownContentProps) {
       return (
         <h3
           id={nextHeadingId(getText(children))}
-          className="scroll-mt-28 mt-10 text-xl font-semibold tracking-[-0.025em] text-foreground sm:text-2xl"
+          className="scroll-mt-5 mt-10 text-xl font-semibold tracking-[-0.025em] text-foreground sm:text-2xl"
           {...elementProps}
         >
           {children}
@@ -119,7 +118,7 @@ export function MarkdownContent({ markdown, doc }: MarkdownContentProps) {
     ul: ({ children, ...props }) => {
       const elementProps = withoutMarkdownNode(props);
       return (
-        <ul className="mt-5 space-y-3 pl-6 text-[1rem] leading-8 text-muted-foreground marker:text-primary" {...elementProps}>
+        <ul className="mt-5 list-disc space-y-3 pl-6 text-[1rem] leading-8 text-muted-foreground marker:text-primary" {...elementProps}>
           {children}
         </ul>
       );
@@ -127,7 +126,7 @@ export function MarkdownContent({ markdown, doc }: MarkdownContentProps) {
     ol: ({ children, ...props }) => {
       const elementProps = withoutMarkdownNode(props);
       return (
-        <ol className="mt-5 space-y-3 pl-6 text-[1rem] leading-8 text-muted-foreground marker:font-semibold marker:text-primary" {...elementProps}>
+        <ol className="mt-5 list-decimal space-y-3 pl-6 text-[1rem] leading-8 text-muted-foreground marker:font-semibold marker:text-primary" {...elementProps}>
           {children}
         </ol>
       );
@@ -157,10 +156,6 @@ export function MarkdownContent({ markdown, doc }: MarkdownContentProps) {
       const elementProps = withoutMarkdownNode(props);
       const language = getLanguage(className);
       const code = getText(children).replace(/\n$/, "");
-
-      if (language === "mermaid") {
-        return <MermaidDiagram code={code} />;
-      }
 
       if (language) {
         return <CodeBlock code={code} language={language} />;

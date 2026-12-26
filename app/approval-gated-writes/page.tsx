@@ -19,16 +19,16 @@ export default function ApprovalGatedWritesPage() {
     <>
       <Navbar />
       <main>
-        <article className="container max-w-3xl py-16 sm:py-24">
+        <article className="container max-w-3xl py-12 sm:py-18">
           <header>
             <p className="section-kicker">Chart writes</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
-              Review a proposed change before it saves
+            <h1 className="display-title mt-5">
+              What happens when you approve a write?
             </h1>
-            <p className="mt-6 text-xl leading-8 text-muted-foreground">
-              Last EHR pauses each write tool for a human decision. The approval
-              card shows what the agent proposes; Approve sends that change to
-              the FHIR backend, and Cancel saves nothing.
+            <p className="mt-6 text-lg leading-8 text-muted-foreground">
+              Check the patient, value and units on the proposal. Approval lets
+              Last attempt the write. Dry runs only preview it. Canceling leaves
+              the proposed entry off the chart.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/demo" className={buttonVariants()}>Try the synthetic demo</Link>
@@ -49,12 +49,12 @@ export default function ApprovalGatedWritesPage() {
             <p className="mt-5 leading-7 text-muted-foreground">
               These tools create Communication, Observation, or Task resources.
               They do not update or delete existing records. A correction creates
-              a linked, superseding Observation; the earlier entry stays on the chart.
+              a linked, superseding Observation. The earlier entry stays on the chart.
             </p>
           </section>
 
           <section className="mt-12 border-t border-border pt-8">
-            <h2 className="text-2xl font-semibold tracking-tight">What happens when you approve</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">What the server checks</h2>
             <p className="mt-4 leading-7 text-muted-foreground">
               Ask “Record a heart rate of 72 bpm for Maria Garcia.” The agent
               first finds the patient, then prepares a measurement proposal.
@@ -65,7 +65,7 @@ export default function ApprovalGatedWritesPage() {
               The backend still checks the caller&apos;s permissions. On the
               authenticated Medplum path, an AccessPolicy can reject a write
               even after you approve it. Agent-created resources carry an
-              AI-assistance label; deployments can also record Provenance.
+              AI-assistance label. Deployments can also record Provenance.
             </p>
             <p className="mt-4 leading-7 text-muted-foreground">
               Approval confirms your decision to save the proposal. It does not

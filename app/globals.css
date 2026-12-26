@@ -6,35 +6,35 @@
 :root {
   /* Warm clinical paper + ink. Signal blue denotes an action or verified
      state; it is intentionally not a decorative wash across the whole site. */
-  --background: hsl(42 23% 96%);
-  --foreground: hsl(228 21% 10%);
+  --background: #faf9f5;
+  --foreground: #101832;
 
   --card: hsl(42 25% 99%);
-  --card-foreground: hsl(228 21% 10%);
+  --card-foreground: #101832;
 
   --popover: hsl(42 25% 99%);
-  --popover-foreground: hsl(228 21% 10%);
+  --popover-foreground: #101832;
 
-  --primary: hsl(229 78% 47%);
+  --primary: #193ede;
   --primary-foreground: hsl(0 0% 100%);
 
   --secondary: hsl(42 16% 91%);
-  --secondary-foreground: hsl(228 21% 10%);
+  --secondary-foreground: #101832;
 
   --muted: hsl(42 14% 91%);
   --muted-foreground: hsl(228 10% 39%);
 
   --accent: hsl(229 35% 93%);
-  --accent-foreground: hsl(228 21% 10%);
+  --accent-foreground: #101832;
 
   --destructive: hsl(0 70% 50%);
   --destructive-foreground: hsl(0 0% 100%);
 
-  --border: hsl(228 13% 78%);
-  --input: hsl(228 13% 78%);
-  --ring: hsl(229 78% 47%);
+  --border: #d4d6df;
+  --input: #d4d6df;
+  --ring: #193ede;
 
-  --radius: 0.22rem;
+  --radius: 0.625rem;
 }
 
 .dark {
@@ -68,7 +68,8 @@
 }
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: var(--newsreader), Georgia, serif;
+  --font-sans: var(--dm-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   --color-background: var(--background);
@@ -94,32 +95,11 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-}
-
-@keyframes accordion-down {
-  from {
-    height: 0;
-  }
-  to {
-    height: var(--radix-accordion-content-height);
-  }
-}
-
-@keyframes accordion-up {
-  from {
-    height: var(--radix-accordion-content-height);
-  }
-  to {
-    height: 0;
-  }
 }
 
 @utility container {
   margin-inline: auto;
-  max-width: 74rem;
+  max-width: 76rem;
   padding-inline: 1.25rem;
 }
 
@@ -135,7 +115,10 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -145,24 +128,27 @@
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.24);
-    color: hsl(var(--foreground));
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    color: var(--foreground);
   }
 }
 
 @layer utilities {
-  .marketing-grid {
-    background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.34) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.34) 1px, transparent 1px);
-    background-size: 2.5rem 2.5rem;
+  .display-title {
+    @apply font-serif text-[clamp(2.8rem,5.5vw,4.6rem)] leading-[1.03] tracking-[-0.05em] text-balance;
+    overflow-wrap: anywhere;
   }
 
-  .marketing-rule {
-    @apply border-border/80;
+  .section-heading {
+    @apply font-serif text-[clamp(2.25rem,4vw,3.35rem)] leading-[1.08] tracking-[-0.045em] text-balance;
+    overflow-wrap: anywhere;
+  }
+
+  .text-link {
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline;
   }
 
   .section-kicker {
-    @apply font-mono text-[0.68rem] font-medium uppercase tracking-[0.14em] text-primary;
+    @apply font-mono text-[0.72rem] font-medium uppercase tracking-[0.13em] text-primary;
   }
 }

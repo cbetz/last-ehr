@@ -33,8 +33,9 @@ export function getLlmsIndex(): string {
     `- [Chart reads](${SITE_URL}/chat-with-fhir-data): How chart tools work, incomplete results, and the model-provider data flow.`,
     `- [Write approvals](${SITE_URL}/approval-gated-writes): Proposal, review, cancellation, backend permissions, and MCP approval.`,
     `- [Medplum setup](${SITE_URL}/medplum-ai-agent): Connect a Medplum project, use SMART launch, or install MCP tools.`,
+    `- [Write-safety benchmark](${SITE_URL}/benchmark): Reproducible synthetic runs, known gaps, and reports.`,
     `- [Roadmap](${SITE_URL}/roadmap): Shipped capabilities and remaining work.`,
-    `- [FHIR MCP servers compared](${FHIR_MCP_COMPARISON_URL}): Alphabetical comparison of open-source FHIR MCP servers, checked on 2026-11-11. Not a ranking.`,
+    `- [FHIR MCP servers compared](${FHIR_MCP_COMPARISON_URL}): Approval requirements and documented capabilities of open-source FHIR MCP servers on 2026-11-11.`,
     `- [Source repository](${DOCS_REPOSITORY_URL}): Apache-2.0 source, tests, releases, and contributions.`,
     "",
     ...docsGroups.flatMap((group) => [

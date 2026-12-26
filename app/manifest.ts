@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Open-source AI tools for reading FHIR patient charts and reviewing proposed notes, observations, and tasks before they save.",
     start_url: "/",
     display: "standalone",
-    background_color: "#101219",
-    theme_color: "#101219",
+    background_color: "#faf9f5",
+    theme_color: "#faf9f5",
     icons: [
       {
         src: "/icon",

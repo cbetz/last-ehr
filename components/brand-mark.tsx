@@ -1,32 +1,11 @@
 import { ChevronLast } from "lucide-react";
-
 import { cn } from "@/lib/utils";
 
-type BrandMarkProps = {
-  className?: string;
-  compact?: boolean;
-};
-
-// The ">|" chevron doubles as the product mark: the agent takes the chart the
-// last step, to a human decision. Same icon the demo header uses.
-export function BrandMark({ className, compact = false }: BrandMarkProps) {
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 text-[0.95rem] font-semibold tracking-[-0.045em] text-foreground",
-        className,
-      )}
-    >
-      <ChevronLast
-        aria-hidden="true"
-        strokeWidth={2.5}
-        className="h-5 w-5 text-primary"
-      />
-      {!compact && (
-        <span className="whitespace-nowrap">
-          Last<span className="text-primary">EHR</span>
-        </span>
-      )}
+    <span className={cn("inline-flex items-center gap-2.5 whitespace-nowrap text-xl font-bold tracking-[-0.055em] text-foreground", className)}>
+      <ChevronLast aria-hidden="true" strokeWidth={2.6} className="size-8 rounded-lg bg-primary p-0.5 text-primary-foreground" />
+      Last EHR
     </span>
   );
 }

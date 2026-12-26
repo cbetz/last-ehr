@@ -1,15 +1,14 @@
 # Quickstart
 
-The published package path is the [README start](../README.md#start-here):
-`npx -y @lastehr/mcp init`, then this repository's local HAPI stack. That
-release's no-account backend is `FHIR_BACKEND=hapi` with `FHIR_BASE_URL` or
-`HAPI_BASE_URL`. Local-lab failures are in
-[Troubleshooting the local lab](#troubleshooting-the-local-lab).
+To try Last in an MCP client, run `npx -y @lastehr/mcp init --demo` and
+follow the printed setup instructions. The client starts a server with four
+synthetic patients in memory. Changes disappear when it exits. See the
+[MCP guide](./mcp.md) for Claude Code and Cursor commands.
 
-The hosted demo is a separate browser walkthrough:
+For persistent test records, run the local HAPI stack below. See
+[Troubleshooting the local lab](#troubleshooting-the-local-lab) if setup fails.
 
-<https://www.lastehr.com/demo>
-
+You can also [open the browser demo](https://www.lastehr.com/demo).
 It uses synthetic patients, needs no account, and every write stops at an
 approval card.
 

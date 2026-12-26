@@ -1,158 +1,62 @@
-import type { Metadata } from "next";
-
-import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import Navbar from "@/components/Navbar";
 import { SiteFooter } from "@/components/site-footer";
-import { buttonVariants } from "@/components/ui/button";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   title: "Roadmap",
-  description:
-    "What Last EHR supports today and what comes next: chart reads, approved writes, MCP, and FHIR backend verification.",
+  description: "Which chart tools you can use today, what the synthetic Work pilot proves, and the open question of who picks up a saved task.",
   path: "/roadmap",
   type: "website",
-  cardTitle: "Last EHR Roadmap",
-  cardDescription:
-    "Available now, current limits, and the next work for Last EHR.",
+  cardTitle: "Last EHR roadmap",
 });
 
 const available = [
-  {
-    title: "Chart reads and approved writes",
-    description:
-      "The web agent and MCP package share four read tools: patient search, chart overview, filtered sections, and document text. Write tools propose notes, observations, linked corrections, and follow-up tasks. Each write needs human approval; a correction adds a new observation and leaves the original in place.",
-  },
-  {
-    title: "MCP over stdio or HTTP",
-    description:
-      "MCP is read-only by default, with approved writes available by opt-in. Version 0.4.0 adds an optional HTTP transport with OAuth and a separate FHIR credential for each caller. Stdio remains the default. A disposable Keycloak and Medplum run verified real login, caller permissions, and scripted approval decisions on October 22, 2026.",
-  },
-  {
-    title: "Five FHIR backend adapters",
-    description:
-      "Medplum is the supported authenticated path. The included HAPI stack runs locally without credentials. Firely Server, Aidbox, and Oystehr have passed the synthetic backend checks. These evaluation paths are for synthetic data; authentication and permissions remain the backend’s responsibility.",
-  },
-  {
-    title: "Write controls and audit records",
-    description:
-      "Approved writes carry an AI assistance label. Operators can enable Provenance records, an audit trail for rejected proposals, and policy hooks that can block a write before review or commit. A policy never replaces the human decision.",
-  },
-  {
-    title: "A local walkthrough and conformance suite",
-    description:
-      "The local HAPI walkthrough needs no account or model key. CI checks the browser approval flow, synthetic workflow evaluator, and write-protocol conformance suite against that stack. These checks verify the mechanics of reads and writes; they do not establish clinical accuracy.",
-  },
-];
-
-const next = [
-  {
-    title: "Verify a deployed MCP service",
-    description:
-      "Repeat the checks with hosted Medplum and a public HTTPS MCP endpoint, then verify human approval in a chosen MCP host. Record the reviewer identity and deployment configuration.",
-  },
-  {
-    title: "Extend terminology beyond vitals",
-    description:
-      "Measurement names currently resolve through a curated LOINC table. Add reviewed code mappings for problems, medications, and vaccines, plus explicit laboratory coding.",
-  },
-  {
-    title: "Complete the remaining reference coverage",
-    description:
-      "Add reference-based fixtures and verification for Medication and PractitionerRole, the two remaining US Core resource types. The existing reference reader is the starting point.",
-  },
-  {
-    title: "Make backend evidence easier to repeat",
-    description:
-      "Record the backend version, Last EHR revision, report, and retest date for each verified adapter so the checks can be repeated against the same setup.",
-  },
-  {
-    title: "Test the write protocol independently",
-    description:
-      "The Approval-Gated Agent Writes on FHIR protocol is a v0.1 draft. Recruit another implementation and use the conformance suite to find gaps in the specification.",
-  },
+  ["Chart tools", "Read a patient’s chart, inspect a proposed change and approve or cancel it. The web app supports Medplum and a local HAPI test environment.", "/docs/quickstart"],
+  ["MCP server", "Connect your own assistant. It starts with read access. To propose changes, you need to enable writes and use a client that supports approval prompts.", "/docs/mcp"],
+  ["Work pilot", "A separate service lets an assistant draft a follow-up, disconnect and return for a verified receipt after a reviewer saves it. Access is limited to synthetic records.", "/docs/assistant-work"],
+  ["Write-safety benchmark", "Replay scripted checks and inspect the underlying reports. The tests measure how the software handles writes. They cannot tell you whether a clinical decision was right.", "/benchmark"],
 ];
 
 export default function RoadmapPage() {
   return (
     <>
       <Navbar />
-      <main>
-        <section className="container max-w-4xl py-16 sm:py-24">
-          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-            Roadmap
+      <main className="container max-w-4xl py-14 sm:py-20">
+        <p className="section-kicker">Roadmap</p>
+        <h1 className="display-title mt-5">Who picked up the follow-up?</h1>
+        <p className="mt-5 max-w-2xl text-xl leading-8 text-muted-foreground">
+          In the <Link href="/#grok-walkthrough" className="underline underline-offset-4">Grok Bot demo</Link>, Last checks that a task reached the chart.
+          The next question is whether anyone took responsibility for it.
+        </p>
+        <section className="mt-12 rounded-lg bg-accent p-6 sm:p-9">
+          <h2 className="font-serif text-3xl tracking-tight">An experiment we’d like to run</h2>
+          <p className="mt-3 leading-7">
+            Send a synthetic lab follow-up to a team’s existing queue. Close the chat.
+            Open a different authorized assistant and ask who accepted the request.
+            If nobody did, or if the queue can’t tell us, the answer should make that clear.
           </p>
-          <h1 className="mt-3 text-4xl font-bold leading-tight md:text-5xl">
-            What works today, and what comes next
-          </h1>
-          <p className="mt-6 max-w-2xl text-xl text-muted-foreground">
-            Last EHR is an alpha agent layer over a FHIR backend. Use synthetic
-            data while evaluating it. The current work improves chart reads,
-            human approval, and the evidence that each integration works.
+          <p className="mt-4 leading-7">
+            We’d like to hear from teams that already have to check these handoffs by hand.
+            Please use invented examples only.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link
-              href="https://github.com/cbetz/last-ehr/blob/main/ROADMAP.md"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants()}
-            >
-              Read full roadmap
-            </Link>
-            <Link href="/docs" className={buttonVariants({ variant: "outline" })}>
-              Read docs
-            </Link>
-          </div>
+          <a className="text-link mt-5" href="https://github.com/cbetz/last-ehr/discussions">
+            Join the discussion <ArrowRight className="size-4" />
+          </a>
         </section>
-
-        {[
-          { heading: "Available now", items: available },
-          { heading: "Next", items: next },
-        ].map(({ heading, items }) => (
-          <section key={heading} className="container max-w-4xl pb-24">
-            <h2 className="text-2xl font-bold">{heading}</h2>
-            <dl className="mt-8 divide-y border-y">
-              {items.map(({ title, description }) => (
-                <div
-                  key={title}
-                  className="grid gap-3 py-6 sm:grid-cols-[14rem_1fr] sm:gap-8"
-                >
-                  <dt className="font-medium">{title}</dt>
-                  <dd className="leading-relaxed text-muted-foreground">
-                    {description}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-
-        <section className="container max-w-4xl pb-24">
-          <h2 className="text-2xl font-bold">How to help</h2>
-          <p className="mt-4 max-w-2xl text-muted-foreground">
-            Small PRs are welcome. Start with a reproducible bug, a documentation
-            correction, or an adapter test. Discuss changes to clinical tools
-            before adding them.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-4">
-            <Link
-              href="https://github.com/cbetz/last-ehr/labels/good%20first%20issue"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants()}
-            >
-              Good first issues
-            </Link>
-            <Link
-              href="https://github.com/cbetz/last-ehr/discussions"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Join the discussion
-            </Link>
-          </div>
+        <section className="mt-16">
+          <h2 className="section-heading">Available today</h2>
+          <ul className="mt-6 divide-y border-y">
+            {available.map(([title, detail, href]) => (
+              <li className="grid gap-2 py-6 sm:grid-cols-[13rem_1fr]" key={title}>
+                <Link className="text-link self-start text-base" href={href}>{title} <ArrowRight className="size-4" /></Link>
+                <p className="leading-7 text-muted-foreground">{detail}</p>
+              </li>
+            ))}
+          </ul>
+          <a href="https://github.com/cbetz/last-ehr/blob/main/ROADMAP.md" className="text-link mt-7">Technical roadmap on GitHub <ArrowRight className="size-4" /></a>
         </section>
       </main>
       <SiteFooter />

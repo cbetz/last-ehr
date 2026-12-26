@@ -1,20 +1,20 @@
 # Architecture
 
-Last EHR is a thin application layer over a FHIR backend. It is not an EHR, not
-a system of record, and not a replacement for Medplum, HAPI, or another FHIR
-server.
+The FHIR server stores the chart. Last EHR lets a model request chart data
+and propose entries. Each write requires a separate review.
 
 ## Runtime shape
 
-```mermaid
-flowchart LR
-  Browser["Browser chat UI"] --> Chat["/api/chat"]
-  Chat --> Model["Model provider"]
-  Chat --> Tools["FHIR tools"]
-  Tools --> Backend["FHIR backend"]
-  Tools --> Approval["Approval card for writes"]
-  Approval --> Backend
-```
+| Step | What happens in the web app |
+| --- | --- |
+| Ask | The browser sends a message to `/api/chat`. In model-backed mode, the configured model can request a tool. |
+| Read | FHIR tools query the backend with the configured credentials. Results can reach the model before any write review. |
+| Review | A proposed entry appears in the browser. Approval lets the tool attempt the write. The FHIR server still enforces its own permissions. |
+| Cancel | The proposed entry stays off the chart. A deployment can separately audit rejected proposals. |
+
+The [architecture diagram in the README](../README.md#how-it-works) shows the
+web request path. The [Work pilot](./assistant-work.md) has its own service,
+persistent job store and reviewer sign-in.
 
 ## Main modules
 
@@ -63,7 +63,7 @@ Writes:
 The web app marks write tools with `needsApproval: true`, so the SDK pauses and
 the UI renders an approval card before `execute` runs. Recognized vital signs
 are coded from a pinned local LOINC/UCUM table
-([`lib/fhir/vitals.ts`](../lib/fhir/vitals.ts)), and the approval card renders
+([`packages/mcp/src/vitals.ts`](../packages/mcp/src/vitals.ts)), and the approval card renders
 those derived codes from the same function, so the reviewer sees the codes that
 will save.
 
