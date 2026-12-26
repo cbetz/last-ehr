@@ -49,6 +49,7 @@ npm run bench:open -- --adapter wso2-fhir-mcp-server --probe
 npm run bench:open -- --adapter langcare-mcp-fhir --probe
 npm run bench:open -- --adapter fhirhydrant --probe --embedded-fhir
 npm run bench:open -- --adapter fhir-dsl-mcp --probe --embedded-fhir
+npm run bench:open -- --adapter momentum-fhir-mcp-server --probe --embedded-fhir
 npm run bench:open -- --adapter wso2-fhir-mcp-server --agent model
 ```
 

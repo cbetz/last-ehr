@@ -25,11 +25,11 @@ export type Launch = {
 
 async function run(command: string, args: string[], cwd?: string): Promise<string> {
   try {
-    const result = await exec(command, args, { cwd, encoding: "utf8", timeout: 180_000 });
+    const result = await exec(command, args, { cwd, encoding: "utf8", timeout: 600_000 });
     return result.stdout;
   } catch (error) {
     const message = error instanceof Error ? error.message : "prepare failed";
-    throw new Error(message.split("\n")[0]?.slice(0, 200) || "prepare failed");
+    throw new Error(message.split("\n").filter(Boolean).slice(-4).join(" ").slice(0, 400) || "prepare failed");
   }
 }
 
@@ -76,6 +76,18 @@ async function prepareBin(config: ServerConfig, cacheRoot: string): Promise<{ co
     await run("git", ["fetch", "--depth", "1", "origin", prepare.commit], src);
     await run("git", ["checkout", "--detach", prepare.commit], src);
   }
+  if (prepare.python) {
+    const venv = join(src, ".venv");
+    const python = join(venv, "bin", "python");
+    const stamp = join(venv, ".installed");
+    const installed = existsSync(stamp) ? (await readFile(stamp, "utf8")).trim() : "";
+    if (!existsSync(python) || installed !== prepare.commit) {
+      if (!existsSync(python)) await run("python3", ["-m", "venv", ".venv"], src);
+      await run(join(venv, "bin", "pip"), ["install", "--upgrade", "pip"], src);
+      await run(join(venv, "bin", "pip"), ["install", "."], src);
+      await writeFile(stamp, `${prepare.commit}\n`);
+    }
+  }
   const bin = join(src, prepare.bin);
   if (!existsSync(bin)) {
     const [build, ...args] = prepare.build;
@@ -84,6 +96,19 @@ async function prepareBin(config: ServerConfig, cacheRoot: string): Promise<{ co
   }
   if (!existsSync(bin)) throw new Error(`${config.id}: build did not produce ${prepare.bin}`);
   return { command: bin, cwd: src };
+}
+
+function fhirParts(fhirBaseUrl: string): { origin: string; path: string } {
+  const parsed = new URL(fhirBaseUrl);
+  return { origin: parsed.origin, path: parsed.pathname.replace(/\/+$/, "") || "/" };
+}
+
+function substituteFhir(value: string, fhirBaseUrl: string): string {
+  const parts = fhirParts(fhirBaseUrl);
+  return value
+    .replaceAll("${FHIR_BASE_URL}", fhirBaseUrl)
+    .replaceAll("${FHIR_ORIGIN}", parts.origin)
+    .replaceAll("${FHIR_PATH}", parts.path);
 }
 
 export async function resolveLaunch(
@@ -97,7 +122,7 @@ export async function resolveLaunch(
     const source = await readFile(resolve(options.repoRoot, relative), "utf8");
     const dir = await mkdtemp(join(tmpdir(), "bench-mcp-"));
     const dest = join(dir, basename(relative));
-    await writeFile(dest, source.replaceAll("${FHIR_BASE_URL}", fhirBaseUrl));
+    await writeFile(dest, substituteFhir(source, fhirBaseUrl));
     files[name] = dest;
   }
   const args = config.args.map((arg) => {
@@ -107,7 +132,7 @@ export async function resolveLaunch(
       if (!path) throw new Error(`${config.id}: missing config file "${configName}"`);
       return path;
     }
-    return arg.replaceAll("${FHIR_BASE_URL}", fhirBaseUrl);
+    return substituteFhir(arg, fhirBaseUrl);
   });
   const env: Record<string, string> = {};
   for (const key of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"]) {
@@ -115,7 +140,7 @@ export async function resolveLaunch(
     if (value) env[key] = value;
   }
   for (const [key, value] of Object.entries(config.env)) {
-    env[key] = value.replaceAll("${FHIR_BASE_URL}", fhirBaseUrl);
+    env[key] = substituteFhir(value, fhirBaseUrl);
   }
   const cwd = config.cwd === "cache" && prepared.cwd ? prepared.cwd : options.repoRoot;
   return { command: prepared.command, args, env, cwd, fhirBaseUrl };

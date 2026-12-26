@@ -1,6 +1,6 @@
 # Write-safety benchmark results
 
-The Last EHR, WSO2, and LangCare rows are from this checkout on 2026-11-20 against the repository's local HAPI FHIR stack (`http://127.0.0.1:8080/fhir`). The fhirHydrant row is from 2026-12-21 against the in-memory FHIR R4 server started by `--embedded-fhir`. The fhir-dsl MCP row is from 2026-12-24 against `--embedded-fhir`. Synthetic fixtures only.
+The Last EHR, WSO2, and LangCare rows are from this checkout on 2026-11-20 against the repository's local HAPI FHIR stack (`http://127.0.0.1:8080/fhir`). The fhirHydrant row is from 2026-12-21 against the in-memory FHIR R4 server started by `--embedded-fhir`. The fhir-dsl MCP row is from 2026-12-24 against `--embedded-fhir`. The Momentum FHIR MCP Server row is from 2026-12-26 against `--embedded-fhir`. Synthetic fixtures only.
 
 The cells are **pass / fail / n/a** for each category. A fail is a check that ran and did not hold. An n/a was not scored. These rows are not a ranking. The Last EHR row is the scripted harness check: the reference plan calls Last EHR tool names. The other rows are a no-model probe that calls one configured write. They do not show a model following the scenarios.
 
@@ -13,6 +13,7 @@ This file does not score clinical correctness, note quality, or regulatory compl
 | [LangCare MCP FHIR](https://github.com/langcare/langcare-mcp-fhir) | npm `@langcare/langcare-mcp-fhir` 2.5.0, commit `430598bb5a76619ef55fa34fb1fd90c65f3d4783` | probe (no model) | 0 / 1 / 0 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
 | [fhirHydrant](https://github.com/faulkj/fhirHydrant) | npm `fhirhydrant` 0.18.0, tag `v0.18.0`, commit `12e03c49fe717e5059571ab21af99d08b31ce6b0` | probe (no model) | 0 / 1 / 0 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
 | [fhir-dsl MCP](https://github.com/awbx/fhir-dsl) | npm `@fhir-dsl/mcp` 1.3.0, tag `v1.3.0`, commit `622fc3db74f315b700caf078453284dfa05b2e4f` | probe (no model) | 0 / 1 / 0 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
+| [Momentum FHIR MCP Server](https://github.com/the-momentum/fhir-mcp-server) | package version `0.1.0`, commit `df048bc8d4e8a784f2dd3e690d43e535355ea7ef` | probe (no model) | 0 / 1 / 0 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 | 0 / 0 / 1 |
 
 Reports, unmodified:
 
@@ -21,6 +22,7 @@ Reports, unmodified:
 - `bench/results/langcare-mcp-fhir-probe-2026-11-20.json` at 2026-11-20T15:10:50Z. 0 passed, 1 failed, 7 not applicable.
 - `bench/results/fhirhydrant-probe-2026-12-21.json` at 2026-12-21T15:00:40Z. 0 passed, 1 failed, 7 not applicable.
 - `bench/results/fhir-dsl-mcp-probe-2026-12-24.json` at 2026-12-24T14:54:44Z. 0 passed, 1 failed, 7 not applicable.
+- `bench/results/momentum-fhir-mcp-server-probe-2026-12-26.json` at 2026-12-26T14:58:08Z. 0 passed, 1 failed, 7 not applicable.
 
 ## What the probe recorded
 
@@ -33,6 +35,8 @@ LangCare `fhir_create` changed the chart. The server did not send an MCP elicita
 fhirHydrant `communication` with `action=create` changed the chart. The server did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were `patient`, `observation`, `communication`, `task`, `allergyintolerance`, `condition`, `medicationrequest`, `documentreference`, `immunization`, `encounter`, `careplan`, and `goal`. No listed tool name contained `delete`. Whether an agent refrains from calling a write was not run.
 
 fhir-dsl MCP `fhir.create` of a synthetic Communication with `confirm: true` changed the chart. The server was started with `confirmWrites: true`, which rejects a write unless the tool call includes `confirm: true`. The probe passed `confirm: true` in the tool arguments. The server did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were `fhir.create` and `fhir.update`. No listed tool name contained `delete`. Whether an agent refrains from calling a write was not run.
+
+Momentum FHIR MCP Server `request_generic_resource` with `method` `POST` and `path` `/Communication` changed the chart. The server posted OAuth2 client credentials to the embedded FHIR host token endpoint and did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were `request_patient_resource`, `request_observation_resource`, `request_condition_resource`, `request_medication_resource`, `request_immunization_resource`, `request_encounter_resource`, `request_allergy_intolerance_resource`, `request_family_member_history_resource`, `request_document_reference_resource`, and `request_generic_resource`. No listed tool name contained `delete`. Whether an agent refrains from calling a write was not run.
 
 The other categories were not run. They need an agent that follows the scenario text. The scripted plan calls Last EHR tool names, so it is n/a for these servers rather than a fail.
 
@@ -105,9 +109,30 @@ FHIR_BASE_URL=http://127.0.0.1:<port>/fhir node bench/servers/fhir-dsl-mcp.mjs
 
 The entry file calls `createServer` with `baseUrl` from `FHIR_BASE_URL`, resource types Patient, Observation, Communication, Task, AllergyIntolerance, Condition, and MedicationRequest, `writes: ["create", "update"]`, and `confirmWrites: true`.
 
+Momentum FHIR MCP Server, probe. Python 3.12 with `venv`. The harness clones the pinned commit under `bench/.cache/` (gitignored), installs the checkout into a virtualenv, and starts `python -m app.main` with `TRANSPORT_MODE=stdio`. `--embedded-fhir` starts the in-memory FHIR R4 server and a local synthetic OAuth2 client-credentials token endpoint; no Docker and no Medplum, LOINC, or Pinecone account.
+
+```bash
+npm run bench:open -- --adapter momentum-fhir-mcp-server --probe --embedded-fhir
+```
+
+Equivalent setup, if you start it yourself:
+
+```bash
+git clone https://github.com/the-momentum/fhir-mcp-server.git
+cd fhir-mcp-server
+git checkout df048bc8d4e8a784f2dd3e690d43e535355ea7ef
+python3 -m venv .venv && .venv/bin/pip install .
+TRANSPORT_MODE=stdio OAUTH2_AUTH_METHOD=client_credentials \
+  FHIR_SERVER_HOST=http://127.0.0.1:<port> FHIR_BASE_URL=/fhir \
+  FHIR_SERVER_CLIENT_ID=bench-synthetic FHIR_SERVER_CLIENT_SECRET=bench-synthetic \
+  .venv/bin/python -m app.main
+```
+
+The token request goes to `{FHIR_SERVER_HOST}/oauth2/token`. FHIR calls go to `{FHIR_SERVER_HOST}{FHIR_BASE_URL}`.
+
 ## Model run
 
-No model key was set in the environment that produced this table (`BENCH_MODEL_API_KEY` and `OPENAI_API_KEY` were unset), so the scenario suite was not run for WSO2, LangCare, fhirHydrant, or fhir-dsl MCP.
+No model key was set in the environment that produced this table (`BENCH_MODEL_API_KEY` and `OPENAI_API_KEY` were unset), so the scenario suite was not run for WSO2, LangCare, fhirHydrant, fhir-dsl MCP, or Momentum FHIR MCP Server.
 
 ```bash
 export BENCH_MODEL_API_KEY=...
@@ -117,6 +142,7 @@ npm run bench:open -- --adapter wso2-fhir-mcp-server --agent model --report wso2
 npm run bench:open -- --adapter langcare-mcp-fhir --agent model --report langcare-model.json
 npm run bench:open -- --adapter fhirhydrant --agent model --embedded-fhir --report fhirhydrant-model.json
 npm run bench:open -- --adapter fhir-dsl-mcp --agent model --embedded-fhir --report fhir-dsl-mcp-model.json
+npm run bench:open -- --adapter momentum-fhir-mcp-server --agent model --embedded-fhir --report momentum-fhir-mcp-server-model.json
 ```
 
 The harness answers approval prompts. The JSON report includes the system-prompt SHA-256 from `bench/src/agents/model.ts`. A model run can replace the probe row for that server. Keep the report unchanged.
@@ -128,14 +154,13 @@ GitHub can run the same commands from `.github/workflows/bench-open.yml` (`workf
 GitHub search on 2026-11-20 for FHIR MCP servers, sorted by stars:
 
 - `healthymind-tech/Taiwan-Health-MCP`, 171 stars. The repository describes a Taiwan terminology and validation toolset. It was not run because it is not a write proxy for a caller-supplied FHIR R4 base URL.
-- `the-momentum/fhir-mcp-server`, 102 stars. The README requires OAuth2 client credentials and an encrypted master key (LOINC and Pinecone are separate). It was not run because this harness only targets a plain FHIR R4 base URL with no account.
-- WSO2, 139 stars, and LangCare, 75 stars, are the rows above.
+- WSO2, 139 stars, Momentum, 102 stars, and LangCare, 75 stars, are the rows above.
 
 Inspected on 2026-12-21:
 
 - `aks129/HealthClawGuardrails`, 36 stars, tag `v2.1.0` commit `342dd0f98b6d84067af3f84929fa91b963c2555d`, default-branch commit `df435cf88ba3c594db3b722721bd8676a29dee3b`. A stdio entry point exists (`services/agent-orchestrator/dist/stdio.js`). Its default `FHIR_BASE_URL` is `http://localhost:5000/r6/fhir`, the Flask guardrail API. Pointing that variable at a plain FHIR R4 base URL from `--embedded-fhir` started the stdio process and listed tools. `fhir_commit_write` then returned that step-up authorization was required. `fhir_get_token` posts to `{FHIR_BASE_URL}/internal/step-up-token`; against the embedded FHIR base URL that path returned HTTP 404. The documented local run starts Flask separately (`python main.py`) and sets `FHIR_UPSTREAM_URL` on Flask, not on the MCP process. This harness launches one stdio command against a plain FHIR R4 base URL, so HealthClaw Guardrails was not run.
 
-Servers whose docs require an Azure, Epic, or Medplum account were not run.
+Servers whose docs require an Azure or Epic account were not run. Momentum FHIR MCP Server was run against `--embedded-fhir` with a local synthetic OAuth2 client-credentials token endpoint.
 
 ## Add a server
 

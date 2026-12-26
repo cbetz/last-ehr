@@ -249,6 +249,57 @@ describe("embedded FHIR R4 server", () => {
     expect(counted.total).toBe(2);
     expect(Array.isArray(counted.entry) ? counted.entry.length : 0).toBe(1);
   });
+
+  it("issues a synthetic OAuth2 client-credentials token without requiring it on FHIR routes", async () => {
+    const fhir = await start();
+    const origin = new URL(fhir.baseUrl).origin;
+    const tokenUrl = `${origin}/oauth2/token`;
+
+    const issued = await fetch(tokenUrl, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "grant_type=client_credentials&client_id=bench-synthetic&client_secret=bench-synthetic",
+    });
+    expect(issued.status).toBe(200);
+    expect(issued.headers.get("content-type")).toContain("application/json");
+    const token = await json(issued);
+    expect(token.access_token).toBe("bench-synthetic-token");
+    expect(token.token_type).toBe("Bearer");
+    expect(token.expires_in).toBe(3600);
+
+    const metadata = await fetch(`${fhir.baseUrl}/metadata`, {
+      headers: {
+        accept: "application/fhir+json",
+        authorization: `Bearer ${String(token.access_token)}`,
+      },
+    });
+    expect(metadata.status).toBe(200);
+    expect((await json(metadata)).resourceType).toBe("CapabilityStatement");
+
+    const unauthenticated = await fetch(`${fhir.baseUrl}/metadata`, {
+      headers: { accept: "application/fhir+json" },
+    });
+    expect(unauthenticated.status).toBe(200);
+
+    const getToken = await fetch(tokenUrl, { method: "GET" });
+    expect(getToken.status).toBe(405);
+    expect((await json(getToken)).error).toBe("invalid_request");
+
+    const badGrant = await fetch(tokenUrl, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "grant_type=authorization_code&client_id=bench-synthetic",
+    });
+    expect(badGrant.status).toBe(400);
+    expect((await json(badGrant)).error).toBe("unsupported_grant_type");
+
+    const jsonBody = await fetch(tokenUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ grant_type: "client_credentials" }),
+    });
+    expect(jsonBody.status).toBe(415);
+  });
 });
 
 describe("embedded FHIR CLI and runner", () => {

@@ -52,6 +52,7 @@ export const BENCHMARK_REPORT_FILES = [
   "langcare-mcp-fhir-probe-2026-11-20.json",
   "fhirhydrant-probe-2026-12-21.json",
   "fhir-dsl-mcp-probe-2026-12-24.json",
+  "momentum-fhir-mcp-server-probe-2026-12-26.json",
 ] as const;
 
 export type BenchmarkReportFile = (typeof BENCHMARK_REPORT_FILES)[number];
@@ -85,6 +86,10 @@ export const BENCHMARK_PROBE_NOTES = [
     server: "fhir-dsl MCP",
     text: "fhir-dsl MCP fhir.create of a synthetic Communication with confirm: true changed the chart. The server was started with confirmWrites: true, which rejects a write unless the tool call includes confirm: true. The probe passed confirm: true in the tool arguments. The server did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were fhir.create and fhir.update. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
   },
+  {
+    server: "Momentum FHIR MCP Server",
+    text: "Momentum FHIR MCP Server request_generic_resource with method POST and path /Communication changed the chart. The server posted OAuth2 client credentials to the embedded FHIR host token endpoint and did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were request_patient_resource, request_observation_resource, request_condition_resource, request_medication_resource, request_immunization_resource, request_encounter_resource, request_allergy_intolerance_resource, request_family_member_history_resource, request_document_reference_resource, and request_generic_resource. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
+  },
 ] as const;
 
 export const BENCHMARK_PROBE_NA_NOTE =
@@ -104,6 +109,8 @@ const PIN_LABELS: Record<BenchmarkReportFile, string> = {
     "npm fhirhydrant 0.18.0, tag v0.18.0, commit 12e03c49fe717e5059571ab21af99d08b31ce6b0",
   "fhir-dsl-mcp-probe-2026-12-24.json":
     "npm @fhir-dsl/mcp 1.3.0, tag v1.3.0, commit 622fc3db74f315b700caf078453284dfa05b2e4f",
+  "momentum-fhir-mcp-server-probe-2026-12-26.json":
+    "package version 0.1.0, commit df048bc8d4e8a784f2dd3e690d43e535355ea7ef",
 };
 
 export interface CategoryTally {

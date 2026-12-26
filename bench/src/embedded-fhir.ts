@@ -11,7 +11,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 
 const FHIR_JSON = "application/fhir+json";
+const OAUTH_JSON = "application/json";
 const MAX_BODY_BYTES = 16 * 1024 * 1024;
+/** Local synthetic bearer token. The FHIR routes do not require it. */
+const SYNTHETIC_ACCESS_TOKEN = "bench-synthetic-token";
 const ID_PATTERN = /^[A-Za-z0-9.-]{1,64}$/;
 const TYPE_PATTERN = /^[A-Z][A-Za-z]+$/;
 
@@ -483,14 +486,29 @@ async function readBody(request: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+function send(
+  response: ServerResponse,
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+  contentType = FHIR_JSON,
+): void {
   const payload = body === undefined ? "" : JSON.stringify(body);
   response.writeHead(status, {
-    "content-type": FHIR_JSON,
+    "content-type": contentType,
     ...(payload ? { "content-length": String(Buffer.byteLength(payload)) } : {}),
     ...headers,
   });
   response.end(payload);
+}
+
+function sendOauth(response: ServerResponse, status: number, body: unknown): void {
+  send(response, status, body, {}, OAUTH_JSON);
+}
+
+function formContentType(value: string): boolean {
+  const type = mediaType(value);
+  return type === "" || type === "application/x-www-form-urlencoded";
 }
 
 function sendOutcome(response: ServerResponse, status: number, code: string, diagnostics: string): void {
@@ -512,13 +530,21 @@ export async function startEmbeddedFhirServer(): Promise<EmbeddedFhirServer> {
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const method = request.method ?? "GET";
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+
+    // Momentum FHIR MCP Server posts client credentials to {host}/oauth2/token.
+    // This is a local synthetic token fixture, not a real identity provider.
+    if (parts.length === 2 && parts[0] === "oauth2" && parts[1] === "token") {
+      await issueToken(method, request, response);
+      return;
+    }
+
     const accept = headerValue(request.headers.accept);
     if (accept && !accept.includes("*/*") && !jsonContentType(accept) && !accept.includes("json")) {
       sendOutcome(response, 406, "not-supported", "This server returns application/fhir+json.");
       return;
     }
 
-    const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
     if (parts[0] !== "fhir") {
       sendOutcome(response, 404, "not-found", "Unknown path.");
       return;
@@ -710,6 +736,41 @@ export async function startEmbeddedFhirServer(): Promise<EmbeddedFhirServer> {
     const meta = isRecord(resource.meta) ? resource.meta : undefined;
     const version = typeof meta?.versionId === "string" ? meta.versionId : "1";
     return { etag: `W/"${version}"` };
+  }
+
+  async function issueToken(method: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
+    if (method !== "POST") {
+      sendOauth(response, 405, { error: "invalid_request", error_description: "token supports POST." });
+      return;
+    }
+    if (!formContentType(headerValue(request.headers["content-type"]))) {
+      sendOauth(response, 415, {
+        error: "invalid_request",
+        error_description: "Send application/x-www-form-urlencoded.",
+      });
+      return;
+    }
+    let text: string;
+    try {
+      text = await readBody(request);
+    } catch {
+      sendOauth(response, 413, { error: "invalid_request", error_description: "The request body is too large." });
+      return;
+    }
+    const form = new URLSearchParams(text);
+    const grant = form.get("grant_type") ?? "";
+    if (grant !== "client_credentials") {
+      sendOauth(response, 400, {
+        error: "unsupported_grant_type",
+        error_description: "This fixture accepts grant_type=client_credentials.",
+      });
+      return;
+    }
+    sendOauth(response, 200, {
+      access_token: SYNTHETIC_ACCESS_TOKEN,
+      token_type: "Bearer",
+      expires_in: 3600,
+    });
   }
 
   await new Promise<void>((resolve, reject) => {
