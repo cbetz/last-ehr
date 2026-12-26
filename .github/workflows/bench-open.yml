@@ -18,6 +18,7 @@ on:
           - langcare-mcp-fhir
           - fhirhydrant
           - fhir-dsl-mcp
+          - momentum-fhir-mcp-server
       mode:
         description: scripted scenarios, model scenarios, or the no-model probe
         required: true
@@ -58,7 +59,7 @@ jobs:
       - run: npm ci
         if: inputs.fhir_backend == 'hapi'
       - uses: actions/setup-python@v5
-        if: inputs.adapter == 'wso2-fhir-mcp-server'
+        if: inputs.adapter == 'wso2-fhir-mcp-server' || inputs.adapter == 'momentum-fhir-mcp-server'
         with:
           python-version: "3.12"
       - uses: actions/setup-go@v5

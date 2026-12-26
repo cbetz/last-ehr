@@ -15,7 +15,15 @@ import type { ServerContract } from "./contract.js";
 export type ServerPrepare =
   | { kind: "pip"; package: string; bin: string }
   | { kind: "npm"; package: string; bin?: string }
-  | { kind: "git"; repository: string; commit: string; build: string[]; bin: string };
+  | {
+      kind: "git";
+      repository: string;
+      commit: string;
+      build: string[];
+      bin: string;
+      /** Create a venv in the checkout and `pip install .` before launch. */
+      python?: boolean;
+    };
 
 export type ServerConfig = {
   id: string;
@@ -126,12 +134,21 @@ function prepareOf(value: unknown): ServerPrepare | undefined {
     if (typeof value.repository !== "string" || typeof value.commit !== "string" || typeof value.bin !== "string") {
       throw new Error("prepare git needs repository, commit, and bin");
     }
+    if (value.python !== undefined && typeof value.python !== "boolean") {
+      throw new Error("prepare git python must be a boolean");
+    }
+    const python = value.python === true;
+    const build = value.build === undefined && python ? [] : stringArray(value.build, "prepare.build");
+    if (!python && build.length === 0) {
+      throw new Error("prepare git needs a non-empty build unless python is true");
+    }
     return {
       kind: "git",
       repository: value.repository,
       commit: value.commit,
-      build: stringArray(value.build, "prepare.build"),
+      build,
       bin: value.bin,
+      ...(python ? { python: true } : {}),
     };
   }
   throw new Error('prepare.kind must be "pip", "npm", or "git"');

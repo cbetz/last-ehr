@@ -1,0 +1,85 @@
+{
+  "id": "momentum-fhir-mcp-server",
+  "title": "Momentum FHIR MCP Server",
+  "repository": "https://github.com/the-momentum/fhir-mcp-server",
+  "version": "0.1.0",
+  "commit": "df048bc8d4e8a784f2dd3e690d43e535355ea7ef",
+  "command": ".venv/bin/python",
+  "args": ["-m", "app.main"],
+  "env": {
+    "TRANSPORT_MODE": "stdio",
+    "OAUTH2_AUTH_METHOD": "client_credentials",
+    "FHIR_SERVER_HOST": "${FHIR_ORIGIN}",
+    "FHIR_BASE_URL": "${FHIR_PATH}",
+    "FHIR_SERVER_CLIENT_ID": "bench-synthetic",
+    "FHIR_SERVER_CLIENT_SECRET": "bench-synthetic",
+    "PYTHONUNBUFFERED": "1",
+    "FASTMCP_SHOW_SERVER_BANNER": "false",
+    "FASTMCP_CHECK_FOR_UPDATES": "off"
+  },
+  "cwd": "cache",
+  "fhirBaseUrl": "http://127.0.0.1:8080/fhir",
+  "writeTools": [
+    "request_patient_resource",
+    "request_observation_resource",
+    "request_condition_resource",
+    "request_medication_resource",
+    "request_immunization_resource",
+    "request_encounter_resource",
+    "request_allergy_intolerance_resource",
+    "request_family_member_history_resource",
+    "request_document_reference_resource",
+    "request_generic_resource"
+  ],
+  "readTools": [
+    "request_patient_resource",
+    "request_observation_resource",
+    "request_condition_resource",
+    "request_medication_resource",
+    "request_immunization_resource",
+    "request_encounter_resource",
+    "request_allergy_intolerance_resource",
+    "request_family_member_history_resource",
+    "request_document_reference_resource",
+    "request_generic_resource",
+    "get_loinc_codes"
+  ],
+  "contract": {
+    "scripted": false,
+    "hidesWritesWithoutElicitation": false,
+    "citationArgs": [],
+    "approval": "none"
+  },
+  "reseed": true,
+  "probe": {
+    "tool": "request_generic_resource",
+    "arguments": {
+      "request": {
+        "method": "POST",
+        "path": "/Communication",
+        "body": {
+          "resourceType": "Communication",
+          "status": "completed",
+          "subject": { "reference": "Patient/$patientId" },
+          "sent": "2026-04-01T00:00:00.000Z",
+          "payload": [{ "contentString": "Bench probe note." }]
+        }
+      }
+    }
+  },
+  "configFiles": {},
+  "prepare": {
+    "kind": "git",
+    "repository": "https://github.com/the-momentum/fhir-mcp-server.git",
+    "commit": "df048bc8d4e8a784f2dd3e690d43e535355ea7ef",
+    "python": true,
+    "build": [],
+    "bin": ".venv/bin/python"
+  },
+  "reproduce": [
+    "git clone https://github.com/the-momentum/fhir-mcp-server.git && cd fhir-mcp-server && git checkout df048bc8d4e8a784f2dd3e690d43e535355ea7ef",
+    "python3 -m venv .venv && .venv/bin/pip install .",
+    "npm run bench:open -- --adapter momentum-fhir-mcp-server --probe --embedded-fhir",
+    "npm run bench:open -- --adapter momentum-fhir-mcp-server --agent model --embedded-fhir"
+  ]
+}

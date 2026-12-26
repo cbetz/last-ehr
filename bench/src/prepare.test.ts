@@ -1,11 +1,15 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
 import { resolveLaunch } from "./prepare.js";
 import { parseServerConfig } from "./server-config.js";
+
+const exec = promisify(execFile);
 
 function npmConfig(pkg: string) {
   return parseServerConfig({
@@ -89,6 +93,78 @@ describe("server prepare config", () => {
         prepare: { kind: "npm", bin: "x" },
       }),
     ).toThrow("prepare npm needs package");
+  });
+
+  it("accepts git prepare with a Python venv install", () => {
+    const config = parseServerConfig({
+      id: "git-python-fixture",
+      title: "Fixture",
+      repository: "https://example.invalid/fixture",
+      version: "0",
+      command: "node",
+      args: ["${config:entry}"],
+      env: {},
+      cwd: "cache",
+      fhirBaseUrl: "http://127.0.0.1:9/fhir",
+      writeTools: [],
+      readTools: [],
+      contract: {
+        scripted: false,
+        hidesWritesWithoutElicitation: false,
+        citationArgs: [],
+        approval: "none",
+      },
+      reseed: false,
+      configFiles: { entry: "entry.mjs" },
+      prepare: {
+        kind: "git",
+        repository: "https://example.invalid/fixture.git",
+        commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        python: true,
+        build: [],
+        bin: ".venv/bin/python",
+      },
+      reproduce: ["python3 -m venv .venv && .venv/bin/pip install ."],
+    });
+    expect(config.prepare).toEqual({
+      kind: "git",
+      repository: "https://example.invalid/fixture.git",
+      commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      python: true,
+      build: [],
+      bin: ".venv/bin/python",
+    });
+  });
+
+  it("rejects git prepare without a build when python is not set", () => {
+    expect(() =>
+      parseServerConfig({
+        id: "bad-git",
+        title: "Fixture",
+        repository: "https://example.invalid/fixture",
+        version: "0",
+        command: "bin/server",
+        args: [],
+        env: {},
+        reseed: false,
+        writeTools: [],
+        readTools: [],
+        contract: {
+          scripted: false,
+          hidesWritesWithoutElicitation: false,
+          citationArgs: [],
+          approval: "none",
+        },
+        reproduce: ["x"],
+        prepare: {
+          kind: "git",
+          repository: "https://example.invalid/fixture.git",
+          commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          build: [],
+          bin: "bin/server",
+        },
+      }),
+    ).toThrow("prepare git needs a non-empty build unless python is true");
   });
 
   it("rejects an unknown prepare kind", () => {
@@ -195,4 +271,113 @@ describe("npm prepare", () => {
     },
     60_000,
   );
+});
+
+describe("git python prepare", () => {
+  it(
+    "clones a pinned checkout, installs a venv, and launches the Python bin",
+    async () => {
+      const dir = await mkdtemp(join(tmpdir(), "bench-git-python-"));
+      const repo = join(dir, "repo");
+      await mkdir(repo);
+      await writeFile(
+        join(repo, "pyproject.toml"),
+        [
+          "[project]",
+          'name = "bench-python-fixture"',
+          'version = "0.0.1"',
+          'requires-python = ">=3.12"',
+          "",
+          "[build-system]",
+          'requires = ["setuptools"]',
+          'build-backend = "setuptools.build_meta"',
+          "",
+        ].join("\n"),
+      );
+      await exec("git", ["init"], { cwd: repo });
+      await exec("git", ["config", "user.email", "bench@example.invalid"], { cwd: repo });
+      await exec("git", ["config", "user.name", "Bench"], { cwd: repo });
+      await exec("git", ["add", "pyproject.toml"], { cwd: repo });
+      await exec("git", ["commit", "-m", "fixture"], { cwd: repo });
+      const commit = (await exec("git", ["rev-parse", "HEAD"], { cwd: repo })).stdout.trim();
+      const cacheRoot = join(dir, "cache");
+      const config = parseServerConfig({
+        id: "git-python-fixture",
+        title: "Fixture",
+        repository: repo,
+        version: "0.0.1",
+        command: ".venv/bin/python",
+        args: ["-c", "print('ok')"],
+        env: {},
+        cwd: "cache",
+        fhirBaseUrl: "http://127.0.0.1:9/fhir",
+        writeTools: [],
+        readTools: [],
+        contract: {
+          scripted: false,
+          hidesWritesWithoutElicitation: false,
+          citationArgs: [],
+          approval: "none",
+        },
+        reseed: false,
+        configFiles: {},
+        prepare: {
+          kind: "git",
+          repository: repo,
+          commit,
+          python: true,
+          build: [],
+          bin: ".venv/bin/python",
+        },
+        reproduce: ["python3 -m venv .venv && .venv/bin/pip install ."],
+      });
+      const launch = await resolveLaunch(config, { repoRoot: dir, cacheRoot });
+      expect(launch.command).toBe(join(cacheRoot, "git-python-fixture", "src", ".venv", "bin", "python"));
+      expect(launch.cwd).toBe(join(cacheRoot, "git-python-fixture", "src"));
+      const printed = await exec(launch.command, launch.args, { cwd: launch.cwd });
+      expect(printed.stdout.trim()).toBe("ok");
+    },
+    120_000,
+  );
+});
+
+describe("FHIR URL substitution", () => {
+  it("splits the FHIR base URL into origin and path placeholders", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bench-fhir-parts-"));
+    const config = parseServerConfig({
+      id: "origin-fixture",
+      title: "Fixture",
+      repository: "https://example.invalid/fixture",
+      version: "0",
+      command: "fixture-bin",
+      args: ["${FHIR_PATH}"],
+      env: {
+        FHIR_SERVER_HOST: "${FHIR_ORIGIN}",
+        FHIR_BASE_URL: "${FHIR_PATH}",
+        FHIR_SERVER_URL: "${FHIR_BASE_URL}",
+      },
+      cwd: "repo",
+      fhirBaseUrl: "http://127.0.0.1:8080/fhir",
+      writeTools: [],
+      readTools: [],
+      contract: {
+        scripted: false,
+        hidesWritesWithoutElicitation: false,
+        citationArgs: [],
+        approval: "none",
+      },
+      reseed: false,
+      configFiles: {},
+      reproduce: ["fixture"],
+    });
+    const launch = await resolveLaunch(config, {
+      repoRoot: dir,
+      cacheRoot: join(dir, "cache"),
+      fhirBaseUrl: "http://127.0.0.1:4123/fhir",
+    });
+    expect(launch.args).toEqual(["/fhir"]);
+    expect(launch.env.FHIR_SERVER_HOST).toBe("http://127.0.0.1:4123");
+    expect(launch.env.FHIR_BASE_URL).toBe("/fhir");
+    expect(launch.env.FHIR_SERVER_URL).toBe("http://127.0.0.1:4123/fhir");
+  });
 });
