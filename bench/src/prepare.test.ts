@@ -136,6 +136,81 @@ describe("server prepare config", () => {
     });
   });
 
+  it("accepts git prepare that installs pyproject dependencies without pip install .", () => {
+    const config = parseServerConfig({
+      id: "git-python-deps-fixture",
+      title: "Fixture",
+      repository: "https://example.invalid/fixture",
+      version: "0",
+      command: ".venv/bin/python",
+      args: ["${config:entry}"],
+      env: {},
+      cwd: "cache",
+      fhirBaseUrl: "http://127.0.0.1:9/fhir",
+      writeTools: [],
+      readTools: [],
+      contract: {
+        scripted: false,
+        hidesWritesWithoutElicitation: false,
+        citationArgs: [],
+        approval: "none",
+      },
+      reseed: false,
+      configFiles: { entry: "entry.py" },
+      prepare: {
+        kind: "git",
+        repository: "https://example.invalid/fixture.git",
+        commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        python: true,
+        pythonInstall: "deps",
+        build: ["npm", "run", "build"],
+        bin: ".venv/bin/python",
+      },
+      reproduce: ["pip install deps"],
+    });
+    expect(config.prepare).toEqual({
+      kind: "git",
+      repository: "https://example.invalid/fixture.git",
+      commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      python: true,
+      pythonInstall: "deps",
+      build: ["npm", "run", "build"],
+      bin: ".venv/bin/python",
+    });
+  });
+
+  it("rejects pythonInstall without python true", () => {
+    expect(() =>
+      parseServerConfig({
+        id: "bad-python-install",
+        title: "Fixture",
+        repository: "https://example.invalid/fixture",
+        version: "0",
+        command: "bin/server",
+        args: [],
+        env: {},
+        reseed: false,
+        writeTools: [],
+        readTools: [],
+        contract: {
+          scripted: false,
+          hidesWritesWithoutElicitation: false,
+          citationArgs: [],
+          approval: "none",
+        },
+        reproduce: ["x"],
+        prepare: {
+          kind: "git",
+          repository: "https://example.invalid/fixture.git",
+          commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          pythonInstall: "deps",
+          build: ["npm", "run", "build"],
+          bin: "bin/server",
+        },
+      }),
+    ).toThrow("prepare git pythonInstall needs python true");
+  });
+
   it("rejects git prepare without a build when python is not set", () => {
     expect(() =>
       parseServerConfig({

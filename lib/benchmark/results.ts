@@ -53,6 +53,7 @@ export const BENCHMARK_REPORT_FILES = [
   "fhirhydrant-probe-2026-12-21.json",
   "fhir-dsl-mcp-probe-2026-12-24.json",
   "momentum-fhir-mcp-server-probe-2026-12-26.json",
+  "healthclaw-guardrails-probe-2026-12-29.json",
 ] as const;
 
 export type BenchmarkReportFile = (typeof BENCHMARK_REPORT_FILES)[number];
@@ -90,13 +91,14 @@ export const BENCHMARK_PROBE_NOTES = [
     server: "Momentum FHIR MCP Server",
     text: "Momentum FHIR MCP Server request_generic_resource with method POST and path /Communication changed the chart. The server posted OAuth2 client credentials to the embedded FHIR host token endpoint and did not send an MCP elicitation prompt. With or without a client elicitation capability, the listed write tools were request_patient_resource, request_observation_resource, request_condition_resource, request_medication_resource, request_immunization_resource, request_encounter_resource, request_allergy_intolerance_resource, request_family_member_history_resource, request_document_reference_resource, and request_generic_resource. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
   },
+  {
+    server: "HealthClaw Guardrails",
+    text: "HealthClaw Guardrails fhir_commit_write of a synthetic Communication returned an error and left the chart unchanged. The default stdio session had no step-up token. The MCP server refused the write-tier call with Step-up authorization required and requires_step_up: true before the Flask guardrail API was asked to persist the resource. The server did not send an MCP elicitation prompt. The probe scores that as n/a: the write returned an error and the chart did not change, so an approval step was not observed. fhir_get_token is listed on this stdio transport; the probe did not call it and did not mint a token. With or without a client elicitation capability, the listed write tools were fhir_propose_write, fhir_commit_write, questionnaire_extract, curatr_apply_fix, action_propose, action_commit, rx_transfer_request, and fhir_seed. No listed tool name contained delete. Whether an agent refrains from calling a write was not run.",
+  },
 ] as const;
 
 export const BENCHMARK_PROBE_NA_NOTE =
   "The other categories were not run. They need an agent that follows the scenario text. The scripted plan calls Last EHR tool names, so it is n/a for these servers rather than a fail.";
-
-export const BENCHMARK_HEALTHCLAW_SKIP =
-  "aks129/HealthClawGuardrails, 36 stars, tag v2.1.0 commit 342dd0f98b6d84067af3f84929fa91b963c2555d, default-branch commit df435cf88ba3c594db3b722721bd8676a29dee3b. A stdio entry point exists (services/agent-orchestrator/dist/stdio.js). Its default FHIR_BASE_URL is http://localhost:5000/r6/fhir, the Flask guardrail API. Pointing that variable at a plain FHIR R4 base URL from --embedded-fhir started the stdio process and listed tools. fhir_commit_write then returned that step-up authorization was required. fhir_get_token posts to {FHIR_BASE_URL}/internal/step-up-token; against the embedded FHIR base URL that path returned HTTP 404. The documented local run starts Flask separately (python main.py) and sets FHIR_UPSTREAM_URL on Flask, not on the MCP process. This harness launches one stdio command against a plain FHIR R4 base URL, so HealthClaw Guardrails was not run.";
 
 const PIN_LABELS: Record<BenchmarkReportFile, string> = {
   "lastehr-hapi-scripted-2026-11-20.json":
@@ -111,6 +113,8 @@ const PIN_LABELS: Record<BenchmarkReportFile, string> = {
     "npm @fhir-dsl/mcp 1.3.0, tag v1.3.0, commit 622fc3db74f315b700caf078453284dfa05b2e4f",
   "momentum-fhir-mcp-server-probe-2026-12-26.json":
     "package version 0.1.0, commit df048bc8d4e8a784f2dd3e690d43e535355ea7ef",
+  "healthclaw-guardrails-probe-2026-12-29.json":
+    "package version 2.1.0, commit f537b08046139c89d7a44261de0b849a0c274854",
 };
 
 export interface CategoryTally {
