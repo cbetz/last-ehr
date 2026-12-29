@@ -3,17 +3,36 @@
 This project is alpha. The changelog records adoption-relevant changes so
 self-hosters can tell what moved between pulls.
 
-## Unreleased
+## 0.5.7 — prepared, not published (2026-12-18)
 
+`@lastehr/mcp` `0.5.7` points non-init installs back at the repository
+([#247](https://github.com/cbetz/last-ehr/pull/247)) and adds a keyless
+init path for Oracle Health's public open sandbox
+([#248](https://github.com/cbetz/last-ehr/pull/248)).
+This version bump is not on npm, and there is no git tag. npm `latest`
+stays `@lastehr/mcp@0.5.6`. `mcpName` stays `io.github.cbetz/last-ehr`.
+Publication stays on the [release process](./docs/releasing-mcp.md). Draft
+notes: [docs/releases/mcp-0.5.7.md](./docs/releases/mcp-0.5.7.md).
+
+- On a terminal, starting the server prints one stderr line once per
+  process: Last EHR is open source — if it's useful, a star helps:
+  https://github.com/cbetz/last-ehr. One-click, registry, and pasted `npx`
+  installs never run `init`, so this is the line those paths get.
+  `LASTEHR_NO_STAR_HINT=1` or a non-terminal stderr omits it. An MCP client
+  pipes stderr, so that process does not print the line. The approval
+  dialog, tool results, tool descriptions, and server instructions do not
+  include it. The same sentence stays in the repository README and the npm
+  README.
 - `npx -y @lastehr/mcp init --sandbox oracle-open` points the MCP server at
   Oracle Health's public open FHIR sandbox
   (`https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d`)
   with no account or token. Reads are live synthetic records. Known
   patients that return data include `Patient/12742400` (Tim Peters) and
-  `Patient/12724066` (Nancy Patchtest2). Approved writes are staged and
-  diffed, not posted. `init` writes `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1`
-  into the generated env. The same `--client` values as `init --demo` work.
-  Synthetic sandbox data only. Not a clinical or compliance claim.
+  `Patient/12724066` (Nancy Patchtest2). An approved write is staged and
+  diffed locally. No mutating request is sent. `init` writes
+  `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` into the generated env. The same
+  `--client` values as `init --demo` work. Synthetic sandbox data only.
+  Not a clinical or compliance claim.
 
 ## 0.5.6 — published (2026-11-28)
 

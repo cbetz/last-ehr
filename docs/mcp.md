@@ -10,7 +10,7 @@ npx -y @lastehr/mcp init --demo --client cursor
 
 `init --demo` runs synthetic seed patients in-process, and approved writes vanish when the process exits. Synthetic data only. This is not a clinical or compliance claim.
 
-Against Oracle Health's public sandbox, no keys (next release; not in 0.5.6):
+Against Oracle Health's public sandbox, no keys:
 
 ```bash
 npx -y @lastehr/mcp init --sandbox oracle-open
@@ -18,7 +18,7 @@ npx -y @lastehr/mcp init --sandbox oracle-open --client claude-code
 npx -y @lastehr/mcp init --sandbox oracle-open --client cursor
 ```
 
-npm `latest` is `@lastehr/mcp@0.5.6`, which does not accept `--sandbox`. Those commands are in the next release. Reads go to `https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d` with no account or token. Records there are synthetic sandbox data. Known patients that return data: `Patient/12742400` (Tim Peters) and `Patient/12724066` (Nancy Patchtest2). An approved write is staged and diffed against what would be sent. It is not posted. `init` writes `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` into the generated env. The same `--client` values as `init --demo` work. `doctor` GETs metadata and does not send a write.
+Reads go to `https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d` with no account or token. Records there are synthetic sandbox data. Known patients that return data: `Patient/12742400` (Tim Peters) and `Patient/12724066` (Nancy Patchtest2). An approved write is staged and diffed against what would be sent. It is not posted. `init` writes `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` into the generated env. The same `--client` values as `init --demo` work. `doctor` GETs metadata and does not send a write.
 
 A FHIR MCP server exposes patient-chart operations as tools through the
 Model Context Protocol. `@lastehr/mcp` is Last EHR's open-source implementation:
@@ -50,9 +50,9 @@ in-process synthetic store seeded from this repository's fixtures. No
 account, token, or Docker. Approved writes stay in that process and vanish
 when it exits. Synthetic data only. This is not a clinical or compliance
 claim.
-`LASTEHR_BACKEND=oracle-open`, from `init --sandbox oracle-open` (next
-release; not in 0.5.6), reads Oracle Health's public open sandbox with no
-token. Approved writes are staged and not posted.
+`LASTEHR_BACKEND=oracle-open`, from `init --sandbox oracle-open`, reads
+Oracle Health's public open sandbox with no token. Approved writes are
+staged and not posted.
 `LASTEHR_BACKEND=epic|oracle|smart` with
 `LASTEHR_EXPERIMENTAL_FHIR_ADAPTERS=1` selects SMART Backend Services for the
 Epic sandbox, the Oracle Health secure sandbox, or another token endpoint.
