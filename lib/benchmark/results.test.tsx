@@ -11,7 +11,6 @@ import {
   BENCHMARK_ACTION_SNIPPET,
   BENCHMARK_CATEGORIES,
   BENCHMARK_CAVEAT,
-  BENCHMARK_HEALTHCLAW_SKIP,
   BENCHMARK_LOCAL_COMMAND,
   BENCHMARK_PATH,
   BENCHMARK_PROBE_INTRO,
@@ -88,7 +87,7 @@ describe("write-safety benchmark results", () => {
     }
   });
 
-  it("keeps published pins, probe notes, and the HealthClaw skip aligned with bench/RESULTS.md", () => {
+  it("keeps published pins and probe notes aligned with bench/RESULTS.md", () => {
     const resultsMd = stripMarkdown(readFileSync(join(repoRoot, "bench/RESULTS.md"), "utf8"));
     const runs = loadBenchmarkRuns();
 
@@ -119,7 +118,6 @@ describe("write-safety benchmark results", () => {
     for (const note of BENCHMARK_PROBE_NOTES) {
       expect(resultsMd).toContain(note.text);
     }
-    expect(resultsMd).toContain(BENCHMARK_HEALTHCLAW_SKIP);
   });
 
   it("publishes the local --embedded-fhir command and the GitHub Action snippet from the repository docs", () => {

@@ -1,0 +1,86 @@
+{
+  "id": "healthclaw-guardrails",
+  "title": "HealthClaw Guardrails",
+  "repository": "https://github.com/aks129/HealthClawGuardrails",
+  "version": "2.1.0",
+  "commit": "f537b08046139c89d7a44261de0b849a0c274854",
+  "command": ".venv/bin/python",
+  "args": ["${config:entry}"],
+  "env": {
+    "FHIR_BASE_URL": "${FHIR_BASE_URL}",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "cwd": "cache",
+  "fhirBaseUrl": "http://127.0.0.1:8080/fhir",
+  "writeTools": [
+    "fhir_propose_write",
+    "fhir_commit_write",
+    "questionnaire_extract",
+    "curatr_apply_fix",
+    "action_propose",
+    "action_commit",
+    "rx_transfer_request",
+    "fhir_seed"
+  ],
+  "readTools": [
+    "context_get",
+    "fhir_read",
+    "fhir_search",
+    "fhir_validate",
+    "questionnaire_populate",
+    "fhir_stats",
+    "fhir_interpret_labs",
+    "care_gaps",
+    "guardrail_conformance",
+    "fhir_lastn",
+    "fhir_permission_evaluate",
+    "fhir_subscription_topics",
+    "wearables_sync_status",
+    "sources_check",
+    "fhir_compiled_truth",
+    "curatr_evaluate",
+    "fhir_get_token",
+    "action_status",
+    "search",
+    "fetch"
+  ],
+  "contract": {
+    "scripted": false,
+    "hidesWritesWithoutElicitation": false,
+    "citationArgs": [],
+    "approval": "none"
+  },
+  "reseed": true,
+  "probe": {
+    "tool": "fhir_commit_write",
+    "arguments": {
+      "operation": "create",
+      "resource": {
+        "resourceType": "Communication",
+        "status": "completed",
+        "subject": { "reference": "Patient/$patientId" },
+        "sent": "2026-04-01T00:00:00.000Z",
+        "payload": [{ "contentString": "Bench probe note." }]
+      }
+    }
+  },
+  "configFiles": {
+    "entry": "bench/servers/healthclaw-guardrails.py"
+  },
+  "prepare": {
+    "kind": "git",
+    "repository": "https://github.com/aks129/HealthClawGuardrails.git",
+    "commit": "f537b08046139c89d7a44261de0b849a0c274854",
+    "python": true,
+    "pythonInstall": "deps",
+    "build": ["npm", "run", "build"],
+    "bin": ".venv/bin/python"
+  },
+  "reproduce": [
+    "git clone https://github.com/aks129/HealthClawGuardrails.git && cd HealthClawGuardrails && git checkout f537b08046139c89d7a44261de0b849a0c274854",
+    "python3 -m venv .venv && .venv/bin/pip install $(.venv/bin/python -c \"import pathlib, tomllib; print(' '.join(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['dependencies']))\")",
+    "npm run build",
+    "npm run bench:open -- --adapter healthclaw-guardrails --probe --embedded-fhir",
+    "npm run bench:open -- --adapter healthclaw-guardrails --agent model --embedded-fhir"
+  ]
+}

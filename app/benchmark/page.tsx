@@ -154,25 +154,20 @@ export default function BenchmarkPage() {
                 Each probe calls one configured write tool without a model. {BENCHMARK_PROBE_INTRO}
               </p>
               <p className="mt-3 leading-7 text-muted-foreground">
-                Each of these calls changed the chart without an MCP prompt.
+                Five of these calls changed the chart without an MCP prompt.
                 The fhir-dsl MCP call included <code>confirm: true</code> in
-                its arguments, as that server required. The seven remaining
-                categories need an agent to follow the scenarios, so they are
-                marked n/a.
+                its arguments, as that server required. HealthClaw Guardrails
+                refused the write because the default session had no step-up
+                token, and the chart did not change. That row is n/a: the
+                probe did not observe an MCP elicitation prompt. The seven
+                remaining categories need an agent to follow the scenarios,
+                so they are marked n/a.
               </p>
               <div className="mt-5 border-t border-border">
                 {runs.filter((run) => run.agent === "probe").map((run) => (
                   <Report key={run.filename} run={run} />
                 ))}
               </div>
-              <p className="mt-5 text-sm leading-6 text-muted-foreground">
-                HealthClaw Guardrails requires a separate authorization service.
-                We excluded it from this run.{" "}
-                <a href={`${BENCHMARK_RESULTS_MD_URL}#servers-considered-and-not-run`} className={linkStyle}>
-                  Read the setup notes
-                </a>
-                .
-              </p>
             </div>
           </section>
 

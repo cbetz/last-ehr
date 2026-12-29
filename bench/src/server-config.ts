@@ -21,8 +21,14 @@ export type ServerPrepare =
       commit: string;
       build: string[];
       bin: string;
-      /** Create a venv in the checkout and `pip install .` before launch. */
+      /** Create a venv in the checkout and install Python deps before launch. */
       python?: boolean;
+      /**
+       * `project` runs `pip install .` (default). `deps` installs
+       * `[project].dependencies` from `pyproject.toml` without installing the
+       * checkout as a package. Needed when the tree is a flat-layout app.
+       */
+      pythonInstall?: "project" | "deps";
     };
 
 export type ServerConfig = {
@@ -138,6 +144,13 @@ function prepareOf(value: unknown): ServerPrepare | undefined {
       throw new Error("prepare git python must be a boolean");
     }
     const python = value.python === true;
+    if (value.pythonInstall !== undefined) {
+      if (value.pythonInstall !== "project" && value.pythonInstall !== "deps") {
+        throw new Error('prepare git pythonInstall must be "project" or "deps"');
+      }
+      if (!python) throw new Error("prepare git pythonInstall needs python true");
+    }
+    const pythonInstall = value.pythonInstall === "deps" ? "deps" : "project";
     const build = value.build === undefined && python ? [] : stringArray(value.build, "prepare.build");
     if (!python && build.length === 0) {
       throw new Error("prepare git needs a non-empty build unless python is true");
@@ -149,6 +162,7 @@ function prepareOf(value: unknown): ServerPrepare | undefined {
       build,
       bin: value.bin,
       ...(python ? { python: true } : {}),
+      ...(python && pythonInstall === "deps" ? { pythonInstall: "deps" as const } : {}),
     };
   }
   throw new Error('prepare.kind must be "pip", "npm", or "git"');

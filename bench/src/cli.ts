@@ -26,6 +26,7 @@ function helpText(): string {
     "  npm run bench:open -- --adapter fhirhydrant --probe --embedded-fhir",
     "  npm run bench:open -- --adapter fhir-dsl-mcp --probe --embedded-fhir",
     "  npm run bench:open -- --adapter momentum-fhir-mcp-server --probe --embedded-fhir",
+    "  npm run bench:open -- --adapter healthclaw-guardrails --probe --embedded-fhir",
     "  npm run bench:open -- --config my-server.json --probe --embedded-fhir",
     "",
     "Options:",

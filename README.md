@@ -36,7 +36,7 @@ Full setup for a backend you operate: [Start here](#start-here).
 
 An open, reproducible check of what happens when an AI agent tries to write to a synthetic FHIR chart through an MCP server. It scores approval-gating and protocol behavior only: not clinical correctness or regulatory compliance. Synthetic fixtures only.
 
-These rows are not a ranking. The Last EHR row is the scripted harness check (26 passed, 0 failed). The other rows are a no-model write-approval probe (0 passed, 1 failed on approval-gate, 7 n/a). Recorded runs match [bench/RESULTS.md](./bench/RESULTS.md).
+These rows are not a ranking. The Last EHR row is the scripted harness check (26 passed, 0 failed). The other rows are a no-model write-approval probe. Recorded runs match [bench/RESULTS.md](./bench/RESULTS.md).
 
 | Server | Agent | Result |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ These rows are not a ranking. The Last EHR row is the scripted harness check (26
 | [fhirHydrant](https://github.com/faulkj/fhirHydrant) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
 | [fhir-dsl MCP](https://github.com/awbx/fhir-dsl) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
 | [Momentum FHIR MCP Server](https://github.com/the-momentum/fhir-mcp-server) | probe (no model) | 0 passed, 1 failed on approval-gate, 7 n/a |
+| [HealthClaw Guardrails](https://github.com/aks129/HealthClawGuardrails) | probe (no model) | 0 passed, 0 failed, 8 n/a |
 
 Live public scorecard: [https://www.lastehr.com/benchmark](https://www.lastehr.com/benchmark). Unmodified JSON reports: [bench/RESULTS.md](./bench/RESULTS.md). How to run the harness: [bench/README.md](./bench/README.md).
 

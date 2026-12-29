@@ -81,18 +81,42 @@ async function prepareBin(config: ServerConfig, cacheRoot: string): Promise<{ co
     const python = join(venv, "bin", "python");
     const stamp = join(venv, ".installed");
     const installed = existsSync(stamp) ? (await readFile(stamp, "utf8")).trim() : "";
-    if (!existsSync(python) || installed !== prepare.commit) {
+    const stampValue = prepare.pythonInstall === "deps" ? `${prepare.commit}:deps` : prepare.commit;
+    if (!existsSync(python) || installed !== stampValue) {
       if (!existsSync(python)) await run("python3", ["-m", "venv", ".venv"], src);
       await run(join(venv, "bin", "pip"), ["install", "--upgrade", "pip"], src);
-      await run(join(venv, "bin", "pip"), ["install", "."], src);
-      await writeFile(stamp, `${prepare.commit}\n`);
+      if (prepare.pythonInstall === "deps") {
+        const listed = await run(
+          python,
+          [
+            "-c",
+            "import pathlib, tomllib; print('\\n'.join(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['dependencies']))",
+          ],
+          src,
+        );
+        const deps = listed
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (deps.length === 0) throw new Error(`${config.id}: pyproject.toml lists no project dependencies`);
+        await run(join(venv, "bin", "pip"), ["install", ...deps], src);
+      } else {
+        await run(join(venv, "bin", "pip"), ["install", "."], src);
+      }
+      await writeFile(stamp, `${stampValue}\n`);
     }
   }
   const bin = join(src, prepare.bin);
-  if (!existsSync(bin)) {
-    const [build, ...args] = prepare.build;
-    if (!build) throw new Error(`${config.id}: prepare.build is empty`);
-    await run(build, args, src);
+  const [build, ...buildArgs] = prepare.build;
+  if (build) {
+    const stampPath = join(src, ".bench-built");
+    const stamped = existsSync(stampPath) ? (await readFile(stampPath, "utf8")).trim() : "";
+    if (!existsSync(bin) || (prepare.python === true && stamped !== prepare.commit)) {
+      await run(build, buildArgs, src);
+      await writeFile(stampPath, `${prepare.commit}\n`);
+    }
+  } else if (!existsSync(bin)) {
+    throw new Error(`${config.id}: prepare.build is empty`);
   }
   if (!existsSync(bin)) throw new Error(`${config.id}: build did not produce ${prepare.bin}`);
   return { command: bin, cwd: src };
